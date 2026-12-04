@@ -86,7 +86,11 @@ try {
 
 const BOOK_LOGO_SVG = `<svg class="book-logo" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="bk-left"><path d="M12 6.5C10.1 4.9 7.5 4.4 4 4.8v12.8c3.5-.4 6.1.1 8 1.7"/><line x1="6.6" y1="8.8" x2="9.4" y2="9.3" stroke-width="1.3" opacity="0.7"/><line x1="6.6" y1="12.2" x2="9.4" y2="12.7" stroke-width="1.3" opacity="0.7"/></g><g class="bk-right"><path d="M12 6.5c1.9-1.6 4.5-2.1 8-1.7v12.8c-3.5-.4-6.1.1-8 1.7"/><line x1="14.6" y1="9.3" x2="17.4" y2="8.8" stroke-width="1.3" opacity="0.7"/><line x1="14.6" y1="12.7" x2="17.4" y2="12.2" stroke-width="1.3" opacity="0.7"/></g><path class="bk-page" d="M12 6.5c1.6-1.3 3.7-1.7 6.5-1.5v11.6c-2.8-.2-4.9.2-6.5 1.5z" fill="currentColor" fill-opacity="0.22"/><line class="bk-spine" x1="12" y1="6.5" x2="12" y2="19.3"/></svg>`;
 
-const html = `<!doctype html>
+function renderHtmlDocument(includeFirebaseBridge) {
+  const bridgeTag = includeFirebaseBridge
+    ? '\n<script type="module" data-firebase-bridge="1" src="/src/firebase-bridge.ts"></script>'
+    : '';
+  return `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -103,8 +107,9 @@ const html = `<!doctype html>
 ${css}
 </style>
 </head>
-<body>
-<div class="shell" id="shell">
+<body${includeFirebaseBridge ? ' data-auth="loading"' : ''}>
+<div class="auth-gate" id="authGate" role="region" aria-label="Acceso privado con cuenta de Google"></div>
+<div class="shell" id="shell"${includeFirebaseBridge ? ' aria-hidden="true"' : ''}>
   <div class="sb-backdrop" data-a="sbClose" aria-hidden="true"></div>
   <aside class="sb" id="sidebar" aria-label="Navegación principal">
     <div class="sb-top">
@@ -116,6 +121,7 @@ ${css}
       </a>
     </div>
     <nav class="sb-nav" id="sbNav"></nav>
+    <div class="sb-prof" id="sbProf"></div>
     <div class="sb-foot">
       <button type="button" class="sb-btn" data-a="exportExcel" title="Descargar toda la información en un libro de Excel (.xlsx)">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="12" y1="10" x2="12" y2="19"/></svg>
@@ -153,6 +159,7 @@ ${css}
           <div class="ring" id="ring" role="img" aria-label="Progreso del día"><span id="pct">0%</span></div>
           <div class="prog-meta"><small>Progreso hoy</small><b id="pctMeta">0/0</b></div>
         </div>
+        <button type="button" class="ib mob-prof-btn" id="mobProfBtn" data-a="openModal" data-m="profiles" aria-label="Gestionar perfiles" title="Perfiles" hidden></button>
         <div id="topCta"></div>
       </div>
     </header>
@@ -169,10 +176,14 @@ ${css}
 
 <script>
 ${finalJs}
-</script>
+</script>${bridgeTag}
 </body>
 </html>
 `;
+}
+
+const html = renderHtmlDocument(true);
+const standaloneHtml = renderHtmlDocument(false);
 
 // Final strict check: zero emojis outside regex literals in JS!
 const htmlWithoutRegex = html.replace(/\/\[\\u\{1F300\}[^/]+\/gu/g, '');
@@ -182,7 +193,7 @@ if (EMOJI_RE.test(htmlWithoutRegex)) {
 }
 
 fs.writeFileSync(OUT_INDEX, html, 'utf8');
-fs.writeFileSync(OUT_PUBLIC, html, 'utf8');
+fs.writeFileSync(OUT_PUBLIC, standaloneHtml, 'utf8');
 console.log(
-  `Built standalone Grimorio HTML successfully: ${OUT_INDEX} (${html.length} bytes), ${OUT_PUBLIC}`
+  `Built Grimorio HTML successfully: ${OUT_INDEX} (${html.length} bytes), ${OUT_PUBLIC} (${standaloneHtml.length} bytes)`
 );

@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private Google-authenticated user account metadata and active profile pointer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the Google account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name from Google account or user customization."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified Google account email address (PII, owner-only)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Google avatar URL or empty string."
+        },
+        "activeProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Currently selected Grimorio profile ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last account metadata update."
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "photoUrl", "activeProfileId", "createdAt", "updatedAt"]
+    },
+    "GrimorioProfile": {
+      "title": "GrimorioProfile",
+      "description": "An isolated Grimorio workspace profile owned exclusively by a Google-authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Profile label (e.g., Principal, Trabajo, Estudio)."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Optional short description of the profile purpose."
+        },
+        "accent": {
+          "type": "string",
+          "enum": ["violet", "blue", "emerald", "amber"],
+          "description": "Visual accent tag for distinguishing profiles."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile metadata update."
+        }
+      },
+      "required": ["ownerId", "name", "tagline", "accent", "createdAt", "updatedAt"]
+    },
+    "ProfileSection": {
+      "title": "ProfileSection",
+      "description": "Structured native-map section of a Grimorio profile (core, med, mes, tbl).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent Grimorio profile ID."
+        },
+        "sectionKey": {
+          "type": "string",
+          "enum": ["core", "med", "mes", "tbl"],
+          "description": "Logical data partition key."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore map containing the section's structured records."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last sync."
+        }
+      },
+      "required": ["ownerId", "profileId", "sectionKey", "payload", "updatedAt"]
+    },
+    "ProfileDayLog": {
+      "title": "ProfileDayLog",
+      "description": "Per-day habits, sleep, consumption, routines, and timestamped change history for a Grimorio profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent Grimorio profile ID."
+        },
+        "dayKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO local date key YYYY-MM-DD."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore map containing that day's habits, routines, sleep, and change log."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last daily update."
+        }
+      },
+      "required": ["ownerId", "profileId", "dayKey", "payload", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private Google-authenticated user metadata and active profile pointer. Owner-only read/write."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/GrimorioProfile" },
+      "description": "Named Grimorio workspace profiles belonging to the Google-authenticated user."
+    },
+    "/users/{userId}/profiles/{profileId}/sections/{sectionId}": {
+      "schema": { "$ref": "#/entities/ProfileSection" },
+      "description": "Partitioned native-map datasets (core, med, mes, tbl) for a specific Grimorio profile."
+    },
+    "/users/{userId}/profiles/{profileId}/days/{dayId}": {
+      "schema": { "$ref": "#/entities/ProfileDayLog" },
+      "description": "Per-day operational records and change history for a specific Grimorio profile."
+    }
+  }
+}

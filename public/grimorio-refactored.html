@@ -1538,6 +1538,293 @@ select option { background: var(--surface); color: var(--text); }
   flex: none;
 }
 
+/* ==================== ACCESO GOOGLE Y PERFILES (PC) ==================== */
+body[data-auth="loading"] .shell,
+body[data-auth="signedOut"] .shell {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.auth-gate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  background:
+    radial-gradient(58% 44% at 20% 8%, rgba(124, 96, 230, 0.14), transparent 72%),
+    radial-gradient(48% 36% at 85% 92%, rgba(143, 117, 240, 0.09), transparent 70%),
+    var(--bg);
+}
+.auth-gate.open { display: flex; }
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--r-lg);
+  padding: 28px 26px 24px;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.58);
+  display: grid;
+  gap: 18px;
+}
+.auth-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.auth-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.auth-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.auth-sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--accent-hi);
+  font-weight: 500;
+}
+.auth-copy {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-sec);
+  line-height: 1.55;
+}
+.auth-feats {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.auth-feat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-sec);
+}
+.auth-feat svg { color: var(--accent-hi); flex: none; }
+
+.auth-err {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: var(--danger-bg);
+  color: #FCA5A5;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.auth-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-sec);
+}
+.auth-spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border-hi);
+  border-top-color: var(--accent-hi);
+  animation: spin 750ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #FFFFFF;
+  color: #11131A;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 140ms var(--ease), filter 140ms var(--ease), box-shadow 150ms var(--ease);
+}
+.google-btn:hover {
+  filter: brightness(0.96);
+  box-shadow: 0 6px 20px rgba(143, 117, 240, 0.24);
+}
+.google-btn:active { transform: scale(0.98); }
+.google-btn:disabled { opacity: 0.6; cursor: wait; }
+
+.auth-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-mut);
+  text-align: center;
+}
+
+/* Sidebar Profile Switcher */
+.sb-prof:empty { display: none; }
+.sb-prof {
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  flex: none;
+}
+.prof-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prof-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms var(--ease), border-color 150ms var(--ease);
+}
+.prof-main:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.prof-av {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-hi);
+  border: 1px solid var(--border-hi);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-hi);
+  flex: none;
+  overflow: visible;
+}
+.prof-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.prof-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-elev);
+}
+.prof-meta {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.prof-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prof-mail {
+  font-size: 11px;
+  color: var(--text-mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell.sb-col .prof-meta,
+.shell.sb-col .prof-out { display: none; }
+.shell.sb-col .prof-main { justify-content: center; padding: 6px 0; }
+
+/* Profiles Modal */
+.prof-modal-acct {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.prof-list {
+  display: grid;
+  gap: 8px;
+}
+.prof-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.prof-item.on {
+  border-color: rgba(143, 117, 240, 0.5);
+  background: rgba(143, 117, 240, 0.08);
+}
+.prof-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.prof-it-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.prof-it-tag {
+  font-size: 12px;
+  color: var(--text-mut);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mob-prof-btn { display: none; position: relative; }
+.mob-prof-ini { font-family: var(--mono); font-size: 11px; font-weight: 600; }
+
 /* Mobile Database Cards — Hidden on Desktop (PC uses structured table) */
 .db-mob-cards { display: none; }
 
@@ -1908,6 +2195,67 @@ select option { background: var(--surface); color: var(--text); }
     transition: background 220ms var(--ease), color 180ms var(--ease);
   }
   .mob-tab svg { opacity: 0.88; }
+  /* Mobile Google Auth Gate & Profile Trigger in Cosmic Violet */
+  .auth-gate {
+    padding: 16px;
+    background:
+      radial-gradient(70% 45% at 10% 0%, rgba(90, 36, 196, 0.42), transparent),
+      radial-gradient(60% 40% at 100% 35%, rgba(42, 98, 255, 0.28), transparent),
+      #150a2e;
+  }
+  .auth-card {
+    border-radius: 26px;
+    background: linear-gradient(155deg, #27145c, #190d3d);
+    border: 1px solid #593db8;
+    padding: 24px 20px 20px;
+    box-shadow: 0 20px 54px rgba(7, 2, 20, 0.65);
+  }
+  .auth-logo {
+    border-radius: 16px;
+    background: linear-gradient(135deg, #3f8cff, #a35cff);
+    box-shadow: 0 0 22px rgba(122, 92, 255, 0.5);
+  }
+  .auth-title {
+    background: linear-gradient(90deg, #9cc2ff, #cfa8ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .auth-feats {
+    border-radius: 18px;
+    background: rgba(21, 10, 46, 0.52);
+    border-color: #47309a;
+  }
+  .google-btn {
+    border-radius: 999px;
+    min-height: 48px;
+    font-size: 15px;
+    box-shadow: 0 8px 24px rgba(8, 3, 24, 0.45);
+  }
+  .mob-prof-btn:not([hidden]) {
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(63, 140, 255, 0.24), rgba(163, 92, 255, 0.32));
+    border-color: #6649c4;
+    color: #efeaff;
+  }
+  .mob-prof-btn .prof-dot { border-color: #1d0f45; right: 0; bottom: 0; }
+  .shell.sb-col .prof-meta,
+  .shell.sb-col .prof-out { display: grid; }
+  .shell.sb-col .prof-out { display: inline-flex; }
+  .shell.sb-col .prof-main { justify-content: flex-start; padding: 6px 8px; }
+  .prof-modal-acct,
+  .prof-item {
+    border-radius: 16px;
+    background: rgba(21, 10, 46, 0.52);
+    border-color: #47309a;
+  }
+  .prof-item.on {
+    border-color: #a35cff;
+    background: linear-gradient(135deg, rgba(63, 140, 255, 0.2), rgba(163, 92, 255, 0.28));
+  }
   .mob-tab.on {
     background: linear-gradient(135deg, rgba(63, 140, 255, 0.3), rgba(163, 92, 255, 0.42));
     color: #fff;
@@ -1922,6 +2270,7 @@ select option { background: var(--surface); color: var(--text); }
 </style>
 </head>
 <body>
+<div class="auth-gate" id="authGate" role="region" aria-label="Acceso privado con cuenta de Google"></div>
 <div class="shell" id="shell">
   <div class="sb-backdrop" data-a="sbClose" aria-hidden="true"></div>
   <aside class="sb" id="sidebar" aria-label="Navegación principal">
@@ -1934,6 +2283,7 @@ select option { background: var(--surface); color: var(--text); }
       </a>
     </div>
     <nav class="sb-nav" id="sbNav"></nav>
+    <div class="sb-prof" id="sbProf"></div>
     <div class="sb-foot">
       <button type="button" class="sb-btn" data-a="exportExcel" title="Descargar toda la información en un libro de Excel (.xlsx)">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="12" y1="10" x2="12" y2="19"/></svg>
@@ -1971,6 +2321,7 @@ select option { background: var(--surface); color: var(--text); }
           <div class="ring" id="ring" role="img" aria-label="Progreso del día"><span id="pct">0%</span></div>
           <div class="prog-meta"><small>Progreso hoy</small><b id="pctMeta">0/0</b></div>
         </div>
+        <button type="button" class="ib mob-prof-btn" id="mobProfBtn" data-a="openModal" data-m="profiles" aria-label="Gestionar perfiles" title="Perfiles" hidden></button>
         <div id="topCta"></div>
       </div>
     </header>
@@ -2073,8 +2424,14 @@ const IC={
  arrowRight:svg('<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',15),
  arrowLeft:svg('<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',15),
  edit:svg('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',14),
- fx:svg('<path d="M9 19c1.5 0 2.2-1 2.6-3.2L13 8.2C13.4 6 14.2 5 15.8 5c.7 0 1.2.2 1.6.5"/><line x1="9" y1="11" x2="16" y2="11"/>',14)
+ fx:svg('<path d="M9 19c1.5 0 2.2-1 2.6-3.2L13 8.2C13.4 6 14.2 5 15.8 5c.7 0 1.2.2 1.6.5"/><line x1="9" y1="11" x2="16" y2="11"/>',14),
+ users:svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',16),
+ logout:svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',16),
+ shield:svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',16),
+ cloud:svg('<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',16)
 };
+const BOOK_SVG_LG='<svg class="book-logo" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="bk-left"><path d="M12 6.5C10.1 4.9 7.5 4.4 4 4.8v12.8c3.5-.4 6.1.1 8 1.7"/><line x1="6.6" y1="8.8" x2="9.4" y2="9.3" stroke-width="1.3" opacity="0.7"/><line x1="6.6" y1="12.2" x2="9.4" y2="12.7" stroke-width="1.3" opacity="0.7"/></g><g class="bk-right"><path d="M12 6.5c1.9-1.6 4.5-2.1 8-1.7v12.8c-3.5-.4-6.1.1-8 1.7"/><line x1="14.6" y1="9.3" x2="17.4" y2="8.8" stroke-width="1.3" opacity="0.7"/><line x1="14.6" y1="12.7" x2="17.4" y2="12.2" stroke-width="1.3" opacity="0.7"/></g><path class="bk-page" d="M12 6.5c1.6-1.3 3.7-1.7 6.5-1.5v11.6c-2.8-.2-4.9.2-6.5 1.5z" fill="currentColor" fill-opacity="0.22"/><line class="bk-spine" x1="12" y1="6.5" x2="12" y2="19.3"/></svg>';
+const GOOGLE_SVG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3c-1.07.72-2.45 1.15-4.08 1.15-3.14 0-5.8-2.12-6.75-4.97H1.25v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.25 14.27a7.2 7.2 0 0 1 0-4.54v-3.1H1.25a12 12 0 0 0 0 10.74l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.25 6.63l4 3.1c.95-2.85 3.61-4.97 6.75-4.97z"/></svg>';
 
 /* Clústeres Semánticos (Ley de Hick) */
 const NAV_CLUSTERS=[
@@ -2211,45 +2568,263 @@ const TCFG={
 };
 const D=k=>S.days[k]||(S.days[k]={bed:'',wake:'',h:{},c:{},r:{},p:{},l:{},lg:[],edits:0,updatedAt:0});
 
-/* Persistencia inmediata por día + respaldo local y nube */
-function saveLocal(){try{localStorage.setItem('grimorio',JSON.stringify(S))}catch(e){}}
+/* ==================== ACCESO GOOGLE Y PERFILES AISLADOS ==================== */
+const ACCENTS={
+ violet:['Violeta','#9E87FF'],
+ blue:['Azul','#60A5FA'],
+ emerald:['Esmeralda','#34D399'],
+ amber:['Ámbar','#FBBF24']
+};
+const authSt={
+ enabled:document.body.hasAttribute('data-auth'),
+ status:'loading',
+ busy:false,
+ switching:false,
+ user:null,
+ profiles:[],
+ activeProfileId:'',
+ editingId:'',
+ err:''
+};
+let bridge=null;
+
+function curProfile(){
+ return authSt.profiles.find(p=>p.id===authSt.activeProfileId)||authSt.profiles[0]||null;
+}
+function userInitials(name,email){
+ const src=clean(name||email||'G').trim();
+ const parts=src.split(/\s+/).filter(Boolean);
+ if(parts.length>=2)return (parts[0][0]+parts[1][0]).toUpperCase();
+ return src.slice(0,2).toUpperCase()||'G';
+}
+function storageKey(){
+ if(authSt.enabled&&authSt.user&&authSt.activeProfileId){
+  return 'grimorio:'+authSt.user.uid+':'+authSt.activeProfileId;
+ }
+ return 'grimorio';
+}
+function profileScope(){
+ return authSt.user&&authSt.activeProfileId?(authSt.user.uid+':'+authSt.activeProfileId):'local';
+}
+
+function renderAuthGate(){
+ const gate=$('#authGate'),shell=$('#shell');
+ if(!gate)return;
+ if(!authSt.enabled||authSt.status==='signedIn'){
+  document.body.dataset.auth='signedIn';
+  gate.classList.remove('open');
+  gate.innerHTML='';
+  if(shell){shell.removeAttribute('aria-hidden');shell.inert=false}
+  return;
+ }
+ document.body.dataset.auth=authSt.status;
+ if(shell){shell.setAttribute('aria-hidden','true');shell.inert=true}
+ gate.classList.add('open');
+ const isLoading=authSt.status==='loading';
+ gate.innerHTML=`<div class="auth-card">
+  <div class="auth-head">
+   <span class="brand-mark auth-logo" aria-hidden="true">${BOOK_SVG_LG}</span>
+   <div>
+    <h1 class="auth-title">Grimorio</h1>
+    <p class="auth-sub">Acceso privado exclusivo con cuenta de Google</p>
+   </div>
+  </div>
+  <p class="auth-copy">Inicia sesión con tu cuenta de Google para desbloquear tus perfiles aislados y sincronizar tus registros diarios entre computador y celular.</p>
+  <div class="auth-feats">
+   <div class="auth-feat">${IC.users}<span>Múltiples perfiles independientes en una misma cuenta</span></div>
+   <div class="auth-feat">${IC.cloud}<span>Sincronización automática en tiempo real en PC y móvil</span></div>
+   <div class="auth-feat">${IC.shield}<span>Acceso restringido únicamente al titular verificado</span></div>
+  </div>
+  ${authSt.err?`<div class="auth-err" role="alert">${esc(authSt.err)}</div>`:''}
+  ${isLoading?`<div class="auth-loading" role="status"><span class="auth-spin" aria-hidden="true"></span><span>Verificando sesión de Google…</span></div>`:`<button type="button" class="google-btn" data-a="authSignIn"${authSt.busy?' disabled':''}>${GOOGLE_SVG}<span>${authSt.busy?'Conectando con Google…':'Continuar con Google'}</span></button>`}
+  <p class="auth-note">No se permite acceso sin cuenta de Google ni sesiones de invitado.</p>
+ </div>`;
+}
+
+function renderProfileWidget(){
+ const box=$('#sbProf'),mobBtn=$('#mobProfBtn');
+ if(!authSt.enabled||authSt.status!=='signedIn'||!authSt.user){
+  if(box)box.innerHTML='';
+  if(mobBtn)mobBtn.hidden=true;
+  return;
+ }
+ const u=authSt.user,pr=curProfile();
+ const accColor=(ACCENTS[pr&&pr.accent]||ACCENTS.violet)[1];
+ const ini=userInitials(u.displayName,u.email);
+ const av=u.photoUrl?`<img src="${esc(u.photoUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span style="display:none">${esc(ini)}</span>`:`<span>${esc(ini)}</span>`;
+ if(box){
+  box.innerHTML=`<div class="prof-card">
+   <button type="button" class="prof-main" data-a="openModal" data-m="profiles" title="Cambiar o gestionar perfiles (${esc(pr?pr.name:'Principal')})">
+    <span class="prof-av" aria-hidden="true">${av}<i class="prof-dot" style="background:${accColor}"></i></span>
+    <span class="prof-meta">
+     <span class="prof-name">${esc(pr?clean(pr.name):'Principal')}</span>
+     <span class="prof-mail">${esc(u.email)}</span>
+    </span>
+   </button>
+   <button type="button" class="ib prof-out" data-a="authSignOut" aria-label="Cerrar sesión de Google" title="Cerrar sesión">${IC.logout}</button>
+  </div>`;
+ }
+ if(mobBtn){
+  mobBtn.hidden=false;
+  mobBtn.setAttribute('aria-label','Perfil activo: '+(pr?clean(pr.name):'Principal')+'. Toca para gestionar perfiles');
+  mobBtn.innerHTML=`<span class="mob-prof-ini">${esc(ini)}</span><i class="prof-dot" style="background:${accColor}"></i>`;
+ }
+}
+
+/* Persistencia inmediata por día + respaldo local y nube (Firestore por perfil) */
+function saveLocal(){
+ if(authSt.enabled&&authSt.status!=='signedIn')return;
+ try{localStorage.setItem(storageKey(),JSON.stringify(S))}catch(e){}
+}
 function mark(core,k){
+ if(authSt.enabled&&authSt.status!=='signedIn')return;
  const tk=k||syncToday(),e=D(tk);
  e.updatedAt=Date.now();
  if(core)dirty.core=true;
  dirty.days[tk]=true;
  saveLocal();
- clearTimeout(mark.t);mark.t=setTimeout(flush,500);
+ clearTimeout(mark.t);mark.t=setTimeout(flush,650);
 }
 async function flush(){
+ if(authSt.enabled&&authSt.status!=='signedIn')return;
  saveLocal();
- if(!col)return;
+ if(!authSt.enabled||!bridge||!authSt.user||!authSt.activeProfileId)return;
+ const uidVal=authSt.user.uid,pid=authSt.activeProfileId,sc=profileScope();
  try{
   if(dirty.core){
    dirty.core=false;
-   const {med,gen,mes,imgs,tbl,...rest}=S.core,parts={core:rest,med:{med,gen},mes:{mes},tbl:{tbl}};
-   for(const k of Object.keys(parts)){const v=JSON.stringify(parts[k]);if(last[k]!==v){last[k]=v;await col.doc(k).set({v})}}
-   for(const id of Object.keys(imgs||{})){const k='i-'+id,v=JSON.stringify({d:imgs[id]});if(last[k]!==v){last[k]=v;await col.doc(k).set({v})}}
+   const {med,gen,mes,imgs:omitImgs,tbl,...rest}=S.core;
+   const parts={core:rest,med:{med,gen},mes:{mes},tbl:{tbl}};
+   for(const k of Object.keys(parts)){
+    const sig=JSON.stringify(parts[k]);
+    const lk=sc+':'+k;
+    if(last[lk]!==sig){
+     last[lk]=sig;
+     await bridge.saveProfileSection(uidVal,pid,k,parts[k]);
+    }
+   }
   }
-  for(const k of Object.keys(dirty.days)){delete dirty.days[k];await col.doc('d-'+k).set({v:JSON.stringify(S.days[k])})}
- }catch(e){console.warn(e)}
+  const dayKeys=Object.keys(dirty.days);
+  for(const dk of dayKeys){
+   delete dirty.days[dk];
+   const payload=S.days[dk];
+   if(!payload)continue;
+   const sig=JSON.stringify(payload);
+   const lk=sc+':d:'+dk;
+   if(last[lk]!==sig){
+    last[lk]=sig;
+    await bridge.saveProfileDay(uidVal,pid,dk,payload);
+   }
+  }
+ }catch(e){
+  console.warn('Sync warning:',e);
+  if(bridge&&e&&String(e.message||'').toLowerCase().includes('quota')){
+   toast('Cuota de Firestore alcanzada; tus cambios se mantienen guardados localmente');
+  }
+ }
 }
-try{const o=JSON.parse(localStorage.getItem('grimorio'));if(o&&o.core&&o.days)S=o}catch(e){}
-async function initDb(){
- try{
-  if(!window.claude)return;
-  const r=await Promise.all([claude.use('db'),claude.use('user')]);
-  const id=r[1]&&await r[1].id();
-  if(!r[0]||!id)return;
-  const c=r[0].collection('data/users/'+id);
-  const snap=await c.get();
-  col=c;
-  if(snap.empty){dirty.core=true;Object.keys(S.days).forEach(k=>{dirty.days[k]=true});flush();return}
+
+async function activateProfile(profileId){
+ if(!bridge||!authSt.user)return;
+ const uidVal=authSt.user.uid;
+ authSt.activeProfileId=profileId;
+ dirty.core=false;
+ Object.keys(dirty.days).forEach(k=>{delete dirty.days[k]});
+ ui.datOpen='';ui.xo=ui.vo=ui.ro=null;ui.ly=null;
+
+ const remote=await bridge.loadProfileData(uidVal,profileId);
+ const localRaw=localStorage.getItem(storageKey());
+ let localParsed=null;
+ try{if(localRaw)localParsed=JSON.parse(localRaw)}catch(e){}
+
+ if(remote.hasRemoteData){
   const n=dflt();
-  snap.docs.forEach(x=>{const v=(x.data()||{}).v;if(!v)return;try{const o=JSON.parse(v);if(x.id==='core')Object.assign(n.core,o);else if(x.id==='med'){if(o.med)n.core.med=o.med;if(o.gen)n.core.gen=o.gen}else if(x.id==='mes'){if(o.mes)n.core.mes=o.mes}else if(x.id==='tbl'){if(o.tbl)n.core.tbl=o.tbl}else if(x.id.slice(0,2)==='i-'){n.core.imgs=n.core.imgs||{};n.core.imgs[x.id.slice(2)]=o.d}else if(x.id.slice(0,2)==='d-')n.days[x.id.slice(2)]=o}catch(e){}});
-  S=n;D(today);ensureSeed();
-  if(!(document.activeElement&&document.activeElement.tagName==='TEXTAREA'))render();
- }catch(e){console.warn(e)}
+  const sec=remote.sections||{};
+  if(sec.core&&typeof sec.core==='object')Object.assign(n.core,sec.core);
+  if(sec.med&&typeof sec.med==='object'){
+   if(sec.med.med)n.core.med=sec.med.med;
+   if(sec.med.gen)n.core.gen=sec.med.gen;
+  }
+  if(sec.mes&&typeof sec.mes==='object'&&sec.mes.mes)n.core.mes=sec.mes.mes;
+  if(sec.tbl&&typeof sec.tbl==='object'&&sec.tbl.tbl)n.core.tbl=sec.tbl.tbl;
+  if(localParsed&&localParsed.core&&localParsed.core.imgs){
+   n.core.imgs=localParsed.core.imgs;
+  }
+  Object.keys(remote.days||{}).forEach(dk=>{n.days[dk]=remote.days[dk]});
+  S=n;
+  D(today);
+  ensureSeed();
+  const sc=profileScope();
+  const {med,gen,mes,imgs:omitImgs,tbl,...rest}=S.core;
+  const parts={core:rest,med:{med,gen},mes:{mes},tbl:{tbl}};
+  Object.keys(parts).forEach(k=>{last[sc+':'+k]=JSON.stringify(parts[k])});
+  Object.keys(S.days).forEach(dk=>{last[sc+':d:'+dk]=JSON.stringify(S.days[dk])});
+  dirty.core=false;
+  Object.keys(dirty.days).forEach(k=>{delete dirty.days[k]});
+  saveLocal();
+ }else{
+  let migrated=null;
+  if(localParsed&&localParsed.core&&localParsed.days){
+   migrated=localParsed;
+  }else if(profileId==='principal'){
+   try{
+    const legacy=JSON.parse(localStorage.getItem('grimorio'));
+    if(legacy&&legacy.core&&legacy.days)migrated=legacy;
+   }catch(e){}
+  }
+  S=migrated||dflt();
+  D(today);
+  ensureSeed();
+  dirty.core=true;
+  Object.keys(S.days).forEach(dk=>{dirty.days[dk]=true});
+  await flush();
+ }
+}
+
+function connectFirebaseBridge(api){
+ if(bridge)return;
+ bridge=api;
+ api.subscribeAuth(async user=>{
+  if(!user){
+   authSt.status='signedOut';
+   authSt.busy=false;
+   authSt.user=null;
+   authSt.profiles=[];
+   authSt.activeProfileId='';
+   authSt.editingId='';
+   S=dflt();
+   closeModal();
+   renderAuthGate();
+   renderProfileWidget();
+   return;
+  }
+  authSt.status='loading';
+  authSt.err='';
+  renderAuthGate();
+  try{
+   const res=await api.bootstrapUserAndProfiles(user);
+   authSt.user=res.user;
+   authSt.profiles=res.profiles;
+   authSt.activeProfileId=res.activeProfileId;
+   authSt.status='signedIn';
+   authSt.busy=false;
+   await activateProfile(res.activeProfileId);
+   renderAuthGate();
+   render();
+   tick();
+  }catch(err){
+   console.error(err);
+   authSt.err=api.formatAuthError(err);
+   authSt.status='signedOut';
+   authSt.busy=false;
+   renderAuthGate();
+  }
+ });
+}
+window.__grimorioOnBridgeReady=connectFirebaseBridge;
+
+if(!authSt.enabled){
+ try{const o=JSON.parse(localStorage.getItem('grimorio'));if(o&&o.core&&o.days)S=o}catch(e){}
 }
 
 /* Utilidades lunares (sin emojis) y métrica lírica */
@@ -3423,6 +3998,68 @@ function renderModal(){
     </div>
    </div>
   </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
+ }else if(m==='profiles'){
+  const u=authSt.user;if(!u){closeModal();return}
+  const ini=userInitials(u.displayName,u.email);
+  const av=u.photoUrl?`<img src="${esc(u.photoUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span style="display:none">${esc(ini)}</span>`:`<span>${esc(ini)}</span>`;
+  const accOpts=cur=>Object.keys(ACCENTS).map(k=>`<option value="${k}"${cur===k?' selected':''}>${ACCENTS[k][0]}</option>`).join('');
+  const list=authSt.profiles.map(p=>{
+   const isOn=p.id===authSt.activeProfileId;
+   const isEd=authSt.editingId===p.id;
+   const dotColor=(ACCENTS[p.accent]||ACCENTS.violet)[1];
+   if(isEd){
+    return `<div class="prof-item on">
+     <div class="grow" style="display:grid;gap:8px">
+      <div class="grid-2">
+       <label class="field" style="margin:0"><span class="field-lbl">Nombre</span><input id="epName" maxlength="60" value="${esc(clean(p.name))}"></label>
+       <label class="field" style="margin:0"><span class="field-lbl">Acento</span><select id="epAcc">${accOpts(p.accent)}</select></label>
+      </div>
+      <label class="field" style="margin:0"><span class="field-lbl">Descripción breve</span><input id="epTag" maxlength="140" value="${esc(clean(p.tagline))}" placeholder="Objetivo o contexto de este perfil"></label>
+      <div class="row" style="justify-content:flex-end">
+       <button type="button" class="btn-s" data-a="profEditCancel">Cancelar</button>
+       <button type="button" class="btn" data-a="profSave" data-id="${esc(p.id)}"${authSt.switching?' disabled':''}>Guardar</button>
+      </div>
+     </div>
+    </div>`;
+   }
+   return `<div class="prof-item${isOn?' on':''}">
+    <div class="row-nowrap grow" style="min-width:0">
+     <span class="prof-swatch" style="background:${dotColor}" aria-hidden="true"></span>
+     <div class="grow" style="min-width:0">
+      <div class="prof-it-name">${esc(clean(p.name))}${isOn?' <span class="st-txt st-active">Activo</span>':''}</div>
+      ${p.tagline?`<div class="prof-it-tag">${esc(clean(p.tagline))}</div>`:''}
+     </div>
+    </div>
+    <div class="row-nowrap" style="gap:6px">
+     ${isOn?'':`<button type="button" class="btn-s" data-a="profSwitch" data-id="${esc(p.id)}"${authSt.switching?' disabled':''}>Usar</button>`}
+     <button type="button" class="ib" data-a="profEdit" data-id="${esc(p.id)}" aria-label="Editar perfil ${esc(clean(p.name))}">${IC.edit}</button>
+     ${authSt.profiles.length>1?`<button type="button" class="ib" data-a="profDel" data-id="${esc(p.id)}" aria-label="Eliminar perfil ${esc(clean(p.name))}">${IC.x}</button>`:''}
+    </div>
+   </div>`;
+  }).join('');
+  box.innerHTML=`${hd('Perfiles de tu cuenta Google')}<div class="modal-bd">
+   <div class="prof-modal-acct">
+    <span class="prof-av" aria-hidden="true">${av}</span>
+    <div class="grow" style="min-width:0">
+     <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(clean(u.displayName))}</div>
+     <div class="mono mu" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.email)}</div>
+    </div>
+    <button type="button" class="btn-s danger" data-a="authSignOut">${IC.logout}<span>Cerrar sesión</span></button>
+   </div>
+   <div class="field-lbl" style="margin-top:2px">Tus perfiles aislados (${authSt.profiles.length})</div>
+   <div class="prof-list">${list}</div>
+   <div class="fx-builder" style="margin-top:4px">
+    <div class="field-lbl" style="margin-bottom:8px">Crear nuevo perfil</div>
+    <div class="grid-2" style="margin-bottom:8px">
+     <input id="npName" maxlength="60" placeholder="Ej. Trabajo, Estudio, Creativo">
+     <select id="npAcc" aria-label="Color de acento">${accOpts('violet')}</select>
+    </div>
+    <div class="row-nowrap">
+     <input id="npTag" maxlength="140" placeholder="Descripción opcional del perfil">
+     <button type="button" class="btn" data-a="profAdd"${authSt.switching?' disabled':''}>${IC.plus}<span>Crear</span></button>
+    </div>
+   </div>
+  </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
  }
 }
 
@@ -3748,7 +4385,10 @@ const A={
  openPick(d){ui.pk=d.k;ui.pq='';openModal('pick')},
  exportHtml(){
   const clone=document.documentElement.cloneNode(true);
-  clone.querySelectorAll('script[src*="/@vite"],script[type="module"]').forEach(s=>s.remove());
+  clone.querySelectorAll('script[src*="/@vite"],script[type="module"],#authGate').forEach(s=>s.remove());
+  const clBody=clone.querySelector('body');if(clBody)clBody.removeAttribute('data-auth');
+  const clShell=clone.querySelector('#shell');if(clShell){clShell.removeAttribute('aria-hidden');clShell.removeAttribute('inert')}
+  const clProf=clone.querySelector('#sbProf');if(clProf)clProf.innerHTML='';
   const out='<!doctype html>\n'+clone.outerHTML;
   const blob=new Blob([out],{type:'text/html;charset=utf-8'});
   const url=URL.createObjectURL(blob);
@@ -3952,6 +4592,117 @@ const A={
   if(d.k==='med'){const it=c.med[ui.mt].find(x=>x.id===d.id);c.med[ui.mt]=c.med[ui.mt].filter(x=>x.id!==d.id);lg('Biblioteca: eliminó '+(it?clean(it.t):'elemento'))}
   else{c[d.k]=c[d.k].filter(x=>x.id!==d.id);if(d.k==='lyr')ui.ly=null;lg('Eliminó elemento de '+d.k)}
   mark(1,today);render();if(ui.modal==='editHoy')renderModal();
+ },
+ async authSignIn(){
+  if(!bridge||authSt.busy)return;
+  authSt.busy=true;authSt.err='';renderAuthGate();
+  try{
+   await bridge.signInGoogle();
+  }catch(err){
+   authSt.busy=false;
+   authSt.err=bridge.formatAuthError(err);
+   renderAuthGate();
+  }
+ },
+ async authSignOut(){
+  if(!bridge)return;
+  try{
+   clearTimeout(mark.t);
+   await flush();
+   await bridge.signOutGoogle();
+   toast('Sesión cerrada');
+  }catch(err){
+   toast(bridge.formatAuthError(err));
+  }
+ },
+ async profSwitch(d){
+  if(!bridge||!authSt.user||authSt.switching||d.id===authSt.activeProfileId)return;
+  authSt.switching=true;renderModal();
+  try{
+   clearTimeout(mark.t);
+   await flush();
+   await bridge.setActiveProfile(authSt.user.uid,d.id);
+   await activateProfile(d.id);
+   authSt.editingId='';
+   closeModal();render();
+   const pr=curProfile();
+   toast('Perfil activo: '+(pr?clean(pr.name):d.id));
+  }catch(err){
+   toast(bridge.formatAuthError(err));
+  }finally{
+   authSt.switching=false;
+   if(ui.modal==='profiles')renderModal();
+  }
+ },
+ async profAdd(){
+  if(!bridge||!authSt.user||authSt.switching)return;
+  const nm=($('#npName')?$('#npName').value:'').trim();
+  const tag=($('#npTag')?$('#npTag').value:'').trim();
+  const accVal=$('#npAcc')?$('#npAcc').value:'violet';
+  if(!nm){toast('Escribe un nombre para el perfil');return}
+  authSt.switching=true;renderModal();
+  try{
+   clearTimeout(mark.t);
+   await flush();
+   const created=await bridge.createProfile(authSt.user.uid,{name:nm,tagline:tag,accent:accVal});
+   authSt.profiles.push(created);
+   await activateProfile(created.id);
+   closeModal();render();
+   toast('Perfil creado: '+clean(created.name));
+  }catch(err){
+   toast(bridge.formatAuthError(err));
+  }finally{
+   authSt.switching=false;
+   if(ui.modal==='profiles')renderModal();
+  }
+ },
+ profEdit(d){authSt.editingId=d.id;renderModal()},
+ profEditCancel(){authSt.editingId='';renderModal()},
+ async profSave(d){
+  if(!bridge||!authSt.user||authSt.switching)return;
+  const nm=($('#epName')?$('#epName').value:'').trim();
+  const tag=($('#epTag')?$('#epTag').value:'').trim();
+  const accVal=$('#epAcc')?$('#epAcc').value:'violet';
+  if(!nm){toast('Escribe un nombre para el perfil');return}
+  authSt.switching=true;renderModal();
+  try{
+   const updated=await bridge.updateProfile(authSt.user.uid,d.id,{name:nm,tagline:tag,accent:accVal});
+   authSt.profiles=authSt.profiles.map(p=>p.id===d.id?updated:p);
+   authSt.editingId='';
+   render();renderModal();
+   toast('Perfil actualizado');
+  }catch(err){
+   toast(bridge.formatAuthError(err));
+  }finally{
+   authSt.switching=false;
+   if(ui.modal==='profiles')renderModal();
+  }
+ },
+ async profDel(d,t){
+  if(!bridge||!authSt.user||authSt.switching)return;
+  if(authSt.profiles.length<=1){toast('Debes conservar al menos un perfil');return}
+  if(!conf('prof'+d.id,t))return;
+  const remaining=authSt.profiles.filter(p=>p.id!==d.id);
+  const fallback=remaining[0];
+  authSt.switching=true;renderModal();
+  try{
+   clearTimeout(mark.t);
+   if(d.id!==authSt.activeProfileId)await flush();
+   await bridge.deleteProfile(authSt.user.uid,d.id,fallback.id);
+   try{localStorage.removeItem('grimorio:'+authSt.user.uid+':'+d.id)}catch(e){}
+   authSt.profiles=remaining;
+   if(authSt.editingId===d.id)authSt.editingId='';
+   if(authSt.activeProfileId===d.id){
+    await activateProfile(fallback.id);
+   }
+   render();renderModal();
+   toast('Perfil eliminado');
+  }catch(err){
+   toast(bridge.formatAuthError(err));
+  }finally{
+   authSt.switching=false;
+   if(ui.modal==='profiles')renderModal();
+  }
  }
 };
 
@@ -4062,6 +4813,7 @@ function render(){
  $('#dt').textContent=fmt(new Date(),{weekday:'long',day:'numeric',month:'long'});
  $('#mn').innerHTML=IC.moon+'<span>'+moonLabel()+'</span>';
  renderNav();
+ renderProfileWidget();
  $('#v').innerHTML=V[ui.tab]();
  if(ui.tab==='lyr')metrica();
 }
@@ -4135,7 +4887,13 @@ if(mqMob.addEventListener)mqMob.addEventListener('change',syncViewportMode);
 else window.addEventListener('resize',syncViewportMode);
 syncViewportMode();
 
-ensureSeed();D(today);render();setInterval(tick,20000);tick();initDb();
+if(authSt.enabled){
+ renderAuthGate();
+ if(window.__grimorioBridge)connectFirebaseBridge(window.__grimorioBridge);
+ setInterval(()=>{if(authSt.status==='signedIn')tick()},20000);
+}else{
+ ensureSeed();D(today);render();setInterval(tick,20000);tick();
+}
 
 </script>
 </body>

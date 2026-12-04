@@ -1,0 +1,271 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL HARDENED PRIMITIVES ====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSectionId(sectionId) {
+      return sectionId in ['core', 'med', 'mes', 'tbl'];
+    }
+
+    function isValidDayId(dayId) {
+      return dayId is string && dayId.size() == 10 && dayId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Master Gate relational helpers (only called AFTER auth + static validation)
+    function parentUserOwned(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function parentProfileOwned(userId, profileId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/profiles/$(profileId))
+        && get(/databases/$(database)/documents/users/$(userId)/profiles/$(profileId)).data.ownerId == request.auth.uid;
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'photoUrl', 'activeProfileId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'photoUrl', 'activeProfileId', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.email == request.auth.token.email
+        && data.photoUrl is string
+        && data.photoUrl.size() <= 500
+        && isValidId(data.activeProfileId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGrimorioProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'tagline', 'accent', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'tagline', 'accent', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.tagline is string
+        && data.tagline.size() <= 140
+        && data.accent is string
+        && data.accent in ['violet', 'blue', 'emerald', 'amber']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfileSection(data, userId, profileId, sectionId) {
+      return data.keys().hasAll(['ownerId', 'profileId', 'sectionKey', 'payload', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'profileId', 'sectionKey', 'payload', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.profileId is string
+        && data.profileId == profileId
+        && isValidId(data.profileId)
+        && data.sectionKey is string
+        && data.sectionKey == sectionId
+        && isValidSectionId(data.sectionKey)
+        && data.payload is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfileDayLog(data, userId, profileId, dayId) {
+      return data.keys().hasAll(['ownerId', 'profileId', 'dayKey', 'payload', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'profileId', 'dayKey', 'payload', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.profileId is string
+        && data.profileId == profileId
+        && isValidId(data.profileId)
+        && data.dayKey is string
+        && data.dayKey == dayId
+        && isValidDayId(data.dayKey)
+        && data.payload is map
+        && data.updatedAt is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // 1. Private Google Account Metadata (PII isolated to owner only; no list)
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Switch active profile
+          incoming().diff(existing()).affectedKeys().hasOnly(['activeProfileId', 'updatedAt']) ||
+          // Action: Refresh Google display metadata
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'email', 'updatedAt']) ||
+          // Action: Refresh metadata and active profile together
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'email', 'activeProfileId', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // 2. Named Grimorio Profiles owned by the Google user
+      match /profiles/{profileId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && parentUserOwned(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidGrimorioProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserOwned(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isValidGrimorioProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tagline', 'accent', 'updatedAt'])
+          && parentUserOwned(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(profileId)
+          && parentUserOwned(userId);
+
+        // 3. Structured Native-Map Profile Sections (core, med, mes, tbl)
+        match /sections/{sectionId} {
+          allow get: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidSectionId(sectionId)
+            && parentProfileOwned(userId, profileId);
+
+          allow list: if isVerifiedOwner(userId)
+            && resource.data.ownerId == request.auth.uid
+            && resource.data.profileId == profileId;
+
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidSectionId(sectionId)
+            && isValidProfileSection(incoming(), userId, profileId, sectionId)
+            && incoming().updatedAt == request.time
+            && parentProfileOwned(userId, profileId);
+
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidSectionId(sectionId)
+            && isValidProfileSection(incoming(), userId, profileId, sectionId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().profileId == existing().profileId
+            && incoming().sectionKey == existing().sectionKey
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt'])
+            && parentProfileOwned(userId, profileId);
+
+          allow delete: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidSectionId(sectionId)
+            && parentProfileOwned(userId, profileId);
+        }
+
+        // 4. Per-Day Logs (YYYY-MM-DD)
+        match /days/{dayId} {
+          allow get: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidDayId(dayId)
+            && parentProfileOwned(userId, profileId);
+
+          allow list: if isVerifiedOwner(userId)
+            && resource.data.ownerId == request.auth.uid
+            && resource.data.profileId == profileId;
+
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidDayId(dayId)
+            && isValidProfileDayLog(incoming(), userId, profileId, dayId)
+            && incoming().updatedAt == request.time
+            && parentProfileOwned(userId, profileId);
+
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidDayId(dayId)
+            && isValidProfileDayLog(incoming(), userId, profileId, dayId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().profileId == existing().profileId
+            && incoming().dayKey == existing().dayKey
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt'])
+            && parentProfileOwned(userId, profileId);
+
+          allow delete: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(profileId)
+            && isValidDayId(dayId)
+            && parentProfileOwned(userId, profileId);
+        }
+      }
+    }
+  }
+}
