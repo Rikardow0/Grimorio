@@ -1,0 +1,188 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const ROOT = process.cwd();
+const SOURCE_HTML = path.join(
+  ROOT,
+  'public/assets/aistudio/Grimorio_m_stico_Recolector_de_datos_v1_Beta__1__db2de340.html'
+);
+const STYLES_PATH = path.join(ROOT, 'scripts/template/styles.css');
+const APP_JS_PATH = path.join(ROOT, 'scripts/template/app.js');
+const OUT_INDEX = path.join(ROOT, 'index.html');
+const OUT_PUBLIC = path.join(ROOT, 'public/grimorio-refactored.html');
+
+const EMOJI_RE =
+  /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}\u{20E3}]/gu;
+
+const SIGNAL_REPLACEMENTS = [
+  [/▂▄▆█\s*\(4\s*-\s*Crítico\)/gi, 'N4 · Crítico'],
+  [/▂▄▆\s*\(3\s*-\s*Alto\)/gi, 'N3 · Alto'],
+  [/▂▄\s*\(2\s*-\s*Medio\)/gi, 'N2 · Medio'],
+  [/▂\s*\(1\s*-\s*Bajo\)/gi, 'N1 · Bajo'],
+  [/★★★★\s*\(A\s*-\s*Primaria\/Verificada\)/gi, 'Nivel A · Primaria/Verificada'],
+  [/★★★☆\s*\(B\s*-\s*Medio Riguroso\)/gi, 'Nivel B · Medio Riguroso'],
+  [/★★☆☆\s*\(C\s*-\s*Contrastar sesgo\)/gi, 'Nivel C · Contrastar sesgo'],
+  [/★☆☆☆\s*\(D\s*-\s*Opinión\/Ruido\)/gi, 'Nivel D · Opinión/Ruido'],
+  [/▪▪▪▪\s*\(4\s*-\s*Ley propia\)/gi, '4/4 · Ley propia'],
+  [/▪▪▪▫\s*\(3\s*-\s*Sólida\)/gi, '3/4 · Sólida'],
+  [/▪▪▫▫\s*\(2\s*-\s*En prueba\)/gi, '2/4 · En prueba'],
+  [/▪▫▫▫\s*\(1\s*-\s*Hipótesis\)/gi, '1/4 · Hipótesis'],
+];
+
+function stripEmoji(str) {
+  let out = String(str);
+  for (const [re, rep] of SIGNAL_REPLACEMENTS) {
+    out = out.replace(re, rep);
+  }
+  return out
+    .replace(EMOJI_RE, '')
+    .replace(/[▂▄▆█★☆▪▫]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function sanitizeDeep(val) {
+  if (typeof val === 'string') return stripEmoji(val);
+  if (Array.isArray(val)) return val.map(sanitizeDeep);
+  if (val && typeof val === 'object') {
+    const o = {};
+    for (const [k, v] of Object.entries(val)) o[k] = sanitizeDeep(v);
+    return o;
+  }
+  return val;
+}
+
+const raw = fs.readFileSync(SOURCE_HTML, 'utf8');
+const seedNames = ['SEED', 'SEED2', 'SEED3', 'SEED4', 'SEED5'];
+const seedsBlock = [];
+
+for (const name of seedNames) {
+  const re = new RegExp(`const ${name}=(\\{.*?\\});\\r?\\n`);
+  const m = raw.match(re);
+  if (!m) throw new Error(`Missing ${name} in source HTML`);
+  const parsed = JSON.parse(m[1]);
+  const clean = sanitizeDeep(parsed);
+  const serialized = JSON.stringify(clean);
+  if (EMOJI_RE.test(serialized)) {
+    throw new Error(`Remaining emoji detected in ${name}`);
+  }
+  seedsBlock.push(`const ${name}=${serialized};`);
+}
+
+const css = fs.readFileSync(STYLES_PATH, 'utf8');
+const appJs = fs.readFileSync(APP_JS_PATH, 'utf8');
+
+const finalJs = appJs.replace('/* __SEEDS_PLACEHOLDER__ */', seedsBlock.join('\n'));
+
+// Syntax-check generated inline JS before emitting HTML
+const tmpJs = path.join(ROOT, '.tmp-grimorio-check.js');
+fs.writeFileSync(tmpJs, finalJs, 'utf8');
+try {
+  execFileSync(process.execPath, ['--check', tmpJs], { stdio: 'inherit' });
+} finally {
+  fs.unlinkSync(tmpJs);
+}
+
+const BOOK_LOGO_SVG = `<svg class="book-logo" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="bk-left"><path d="M12 6.5C10.1 4.9 7.5 4.4 4 4.8v12.8c3.5-.4 6.1.1 8 1.7"/><line x1="6.6" y1="8.8" x2="9.4" y2="9.3" stroke-width="1.3" opacity="0.7"/><line x1="6.6" y1="12.2" x2="9.4" y2="12.7" stroke-width="1.3" opacity="0.7"/></g><g class="bk-right"><path d="M12 6.5c1.9-1.6 4.5-2.1 8-1.7v12.8c-3.5-.4-6.1.1-8 1.7"/><line x1="14.6" y1="9.3" x2="17.4" y2="8.8" stroke-width="1.3" opacity="0.7"/><line x1="14.6" y1="12.7" x2="17.4" y2="12.2" stroke-width="1.3" opacity="0.7"/></g><path class="bk-page" d="M12 6.5c1.6-1.3 3.7-1.7 6.5-1.5v11.6c-2.8-.2-4.9.2-6.5 1.5z" fill="currentColor" fill-opacity="0.22"/><line class="bk-spine" x1="12" y1="6.5" x2="12" y2="19.3"/></svg>`;
+
+const html = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grimorio — Recolector de Datos</title>
+<meta name="description" content="Sistema personal de recolección de datos, planeación estratégica, hábitos, biblioteca y estudio lírico diseñado bajo la Ley de Hick y revelación progresiva.">
+<meta property="og:title" content="Grimorio — Recolector de Datos">
+<meta property="og:description" content="Sistema personal de recolección de datos, planeación estratégica, hábitos, biblioteca y estudio lírico diseñado bajo la Ley de Hick y revelación progresiva.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+${css}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <div class="sb-backdrop" data-a="sbClose" aria-hidden="true"></div>
+  <aside class="sb" id="sidebar" aria-label="Navegación principal">
+    <div class="sb-top">
+      <a href="#top" class="brand" data-a="nav" data-tab="pan" data-mv="pan">
+        <span class="brand-mark" aria-hidden="true">
+          ${BOOK_LOGO_SVG}
+        </span>
+        <span class="brand-name">Grimorio</span>
+      </a>
+    </div>
+    <nav class="sb-nav" id="sbNav"></nav>
+    <div class="sb-foot">
+      <button type="button" class="sb-btn" data-a="exportExcel" title="Descargar toda la información en un libro de Excel (.xlsx)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="12" y1="10" x2="12" y2="19"/></svg>
+        <span class="sb-foot-lbl">Exportar Excel</span>
+      </button>
+      <button type="button" class="sb-btn" data-a="exportHtml" title="Descargar archivo HTML autocontenido">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="sb-foot-lbl">Exportar HTML</span>
+      </button>
+      <button type="button" class="sb-btn" data-a="sbToggle" id="sbToggleBot" aria-label="Colapsar menú lateral" aria-expanded="true" title="Colapsar menú lateral">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span class="sb-foot-lbl" id="sbToggleLbl">Colapsar menú</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="tb-left">
+        <button type="button" class="ib mob-menu" data-a="sbOpen" aria-label="Abrir menú lateral">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a href="#top" class="brand mob-brand" data-a="nav" data-tab="pan" data-mv="pan" aria-label="Grimorio">
+          <span class="brand-mark" aria-hidden="true">${BOOK_LOGO_SVG}</span>
+        </a>
+        <div class="crumb" id="crumb"></div>
+      </div>
+      <div class="tb-mid">
+        <span class="moon-wrap" id="mn"></span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span class="dt-txt" id="dt"></span>
+      </div>
+      <div class="tb-right">
+        <div class="prog-mini" title="Progreso de hábitos y rutinas de hoy">
+          <div class="ring" id="ring" role="img" aria-label="Progreso del día"><span id="pct">0%</span></div>
+          <div class="prog-meta"><small>Progreso hoy</small><b id="pctMeta">0/0</b></div>
+        </div>
+        <div id="topCta"></div>
+      </div>
+    </header>
+
+    <main class="content" id="v"></main>
+  </div>
+  <nav class="mob-nav" id="mobNav" aria-label="Navegación rápida móvil"></nav>
+</div>
+
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+${finalJs}
+</script>
+</body>
+</html>
+`;
+
+// Final strict check: zero emojis outside regex literals in JS!
+const htmlWithoutRegex = html.replace(/\/\[\\u\{1F300\}[^/]+\/gu/g, '');
+if (EMOJI_RE.test(htmlWithoutRegex)) {
+  const matches = htmlWithoutRegex.match(EMOJI_RE);
+  throw new Error(`Emoji leaked into final HTML: ${[...new Set(matches)].join(', ')}`);
+}
+
+fs.writeFileSync(OUT_INDEX, html, 'utf8');
+fs.writeFileSync(OUT_PUBLIC, html, 'utf8');
+console.log(
+  `Built standalone Grimorio HTML successfully: ${OUT_INDEX} (${html.length} bytes), ${OUT_PUBLIC}`
+);

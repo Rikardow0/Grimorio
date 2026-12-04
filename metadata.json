@@ -1,0 +1,6 @@
+{
+  "name": "Grimorio — Recolector de Datos",
+  "description": "Sistema personal de recolección de datos, planeación estratégica, hábitos, biblioteca y estudio lírico diseñado bajo la Ley de Hick y revelación progresiva.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
