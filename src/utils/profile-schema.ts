@@ -230,6 +230,26 @@ export function withTimeout<T>(
   });
 }
 
+export function isHostAuthorized(
+  hostname: string,
+  authorizedDomains: readonly string[]
+): boolean {
+  const host = String(hostname || '').trim().toLowerCase();
+  if (!host || !Array.isArray(authorizedDomains) || authorizedDomains.length === 0) {
+    return false;
+  }
+  return authorizedDomains.some((raw) => {
+    const dom = String(raw || '').trim().toLowerCase();
+    if (!dom) return false;
+    return host === dom || host.endsWith('.' + dom);
+  });
+}
+
+export function buildFirebaseAuthSettingsUrl(projectId: string): string {
+  const pid = encodeURIComponent(String(projectId || '').trim());
+  return `https://console.firebase.google.com/project/${pid}/authentication/settings`;
+}
+
 export function isRecoverableFirestoreError(err: unknown): boolean {
   const code =
     typeof err === 'object' && err !== null && 'code' in err

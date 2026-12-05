@@ -242,6 +242,8 @@ const authSt={
  busy:false,
  slow:false,
  switching:false,
+ domain:null,
+ checkingDomain:false,
  user:null,
  profiles:[],
  activeProfileId:'',
@@ -302,6 +304,24 @@ function renderAuthGate(){
  gate.classList.add('open');
  const isLoading=authSt.status==='loading';
  const showCancel=authSt.slow&&(isLoading||authSt.busy);
+ const domBlocked=!!(authSt.domain&&authSt.domain.checked&&!authSt.domain.authorized);
+ const domBox=domBlocked?`<div class="auth-domain-box" role="alert">
+   <div class="auth-domain-title">Dominio pendiente de autorizar en Firebase</div>
+   <p class="auth-domain-desc">Google bloquea la ventana emergente con <em>“The requested action is invalid”</em> porque este dominio aún no está en la lista permitida:</p>
+   <div class="auth-domain-host">
+    <code>${esc(authSt.domain.hostname)}</code>
+    <button type="button" class="auth-domain-copy" data-a="authCopyHost">Copiar dominio</button>
+   </div>
+   <ol class="auth-domain-steps">
+    <li>Abre Firebase Console en <strong>Authentication → Settings → Authorized domains</strong>.</li>
+    <li>Pulsa <strong>Add domain</strong> y pega <code>${esc(authSt.domain.hostname)}</code>.</li>
+    <li>Vuelve aquí y pulsa <strong>Reverificar dominio</strong>.</li>
+   </ol>
+   <div class="auth-domain-actions">
+    <a class="auth-domain-link" href="${esc(authSt.domain.consoleUrl)}" target="_blank" rel="noopener noreferrer">Abrir Firebase Auth</a>
+    <button type="button" class="auth-cancel-btn" data-a="authRecheckDomain"${authSt.checkingDomain?' disabled':''}>${authSt.checkingDomain?'Verificando…':'Reverificar dominio'}</button>
+   </div>
+  </div>`:'';
  gate.innerHTML=`<div class="auth-card">
   <div class="auth-head">
    <span class="brand-mark auth-logo" aria-hidden="true">${BOOK_SVG_LG}</span>
@@ -316,7 +336,8 @@ function renderAuthGate(){
    <div class="auth-feat">${IC.cloud}<span>Sincronización automática en tiempo real en PC y móvil</span></div>
    <div class="auth-feat">${IC.shield}<span>Acceso restringido únicamente al titular verificado</span></div>
   </div>
-  ${authSt.err?`<div class="auth-err" role="alert">${esc(authSt.err)}</div>`:''}
+  ${domBox}
+  ${!domBlocked&&authSt.err?`<div class="auth-err" role="alert">${esc(authSt.err)}</div>`:''}
   ${isLoading?`<div class="auth-loading" role="status"><span class="auth-spin" aria-hidden="true"></span><span>${esc(authSt.stage||'Verificando sesión de Google…')}</span></div>`:`<button type="button" class="google-btn" data-a="authSignIn"${authSt.busy?' disabled':''}>${GOOGLE_SVG}<span>${authSt.busy?'Conectando con Google…':'Continuar con Google'}</span></button>`}
   ${showCancel?`<div class="auth-cancel-row"><button type="button" class="auth-cancel-btn" data-a="authCancel">Cancelar y reintentar</button></div>`:''}
   <p class="auth-note">No se permite acceso sin cuenta de Google ni sesiones de invitado.</p>
@@ -550,9 +571,27 @@ async function handleAuthUser(api,user){
  }
 }
 
+async function verifyAuthDomain(api,forceRefresh){
+ if(!api||typeof api.checkAuthorizedDomain!=='function')return null;
+ authSt.checkingDomain=true;
+ if(forceRefresh)renderAuthGate();
+ try{
+  const res=await api.checkAuthorizedDomain(!!forceRefresh);
+  authSt.domain=res;
+  if(res&&res.authorized&&authSt.err&&authSt.err.includes('autorizado')){
+   authSt.err='';
+  }
+  return res;
+ }finally{
+  authSt.checkingDomain=false;
+  if(authSt.status!=='signedIn')renderAuthGate();
+ }
+}
+
 function connectFirebaseBridge(api){
  if(bridge)return;
  bridge=api;
+ void verifyAuthDomain(api,false);
  clearTimeout(authInitTimer);
  authInitTimer=setTimeout(()=>{
   if(authSt.status==='loading'&&!authSt.user){
@@ -2352,6 +2391,15 @@ const A={
    renderAuthGate();
    return;
   }
+  if(authSt.domain&&authSt.domain.checked&&!authSt.domain.authorized){
+   const refreshed=await verifyAuthDomain(bridge,true);
+   if(refreshed&&refreshed.checked&&!refreshed.authorized){
+    toast('Agrega '+refreshed.hostname+' en Firebase Auth → Authorized domains y vuelve a intentar');
+    return;
+   }
+   toast('Dominio autorizado. Pulsa Continuar con Google para abrir la ventana.');
+   return;
+  }
   const seq=authSeq;
   authSt.busy=true;authSt.err='';
   armAuthSlow(4000);
@@ -2375,6 +2423,24 @@ const A={
     authSt.err=bridge.formatAuthError(err);
     renderAuthGate();
    }
+  }
+ },
+ authCopyHost(){
+  const host=(authSt.domain&&authSt.domain.hostname)||window.location.hostname||'';
+  if(!host)return;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(host).then(()=>toast('Dominio copiado: '+host)).catch(()=>toast('Copia este dominio: '+host));
+  }else{
+   toast('Copia este dominio: '+host);
+  }
+ },
+ async authRecheckDomain(){
+  if(!bridge||authSt.checkingDomain)return;
+  const res=await verifyAuthDomain(bridge,true);
+  if(res&&res.authorized){
+   toast('Dominio verificado. Ya puedes iniciar sesión con Google.');
+  }else if(res){
+   toast('El dominio '+res.hostname+' aún no aparece en Authorized domains.');
   }
  },
  authCancel(){

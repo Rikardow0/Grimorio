@@ -10,6 +10,8 @@ import {
   splitCoreIntoSections,
   mergeSectionsIntoState,
   withTimeout,
+  isHostAuthorized,
+  buildFirebaseAuthSettingsUrl,
   isRecoverableFirestoreError,
   formatAuthError,
 } from './profile-schema';
@@ -125,6 +127,25 @@ test('withTimeout resolves fast promises and rejects stalled promises with app/t
       assert.equal((err as { code?: string }).code, 'app/timeout');
       return true;
     }
+  );
+});
+
+test('isHostAuthorized matches exact hosts and subdomains while rejecting unauthorized hosts', () => {
+  const domains = [
+    'gen-lang-client-0773383871.firebaseapp.com',
+    'ais-pre-ubmrun2x6qdoyhw7g6hjbz-787878310501.us-west2.run.app',
+  ];
+  assert.equal(
+    isHostAuthorized('ais-pre-ubmrun2x6qdoyhw7g6hjbz-787878310501.us-west2.run.app', domains),
+    true
+  );
+  assert.equal(isHostAuthorized('sub.gen-lang-client-0773383871.firebaseapp.com', domains), true);
+  assert.equal(isHostAuthorized('ricardo.github.io', domains), false);
+  assert.equal(isHostAuthorized('localhost', domains), false);
+  assert.equal(isHostAuthorized('ricardo.github.io', ['github.io']), true);
+  assert.equal(
+    buildFirebaseAuthSettingsUrl('gen-lang-client-0773383871'),
+    'https://console.firebase.google.com/project/gen-lang-client-0773383871/authentication/settings'
   );
 });
 

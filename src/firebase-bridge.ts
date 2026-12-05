@@ -34,7 +34,9 @@ import {
 import firebaseConfig from '../firebase-applet-config.json';
 import {
   SECTION_KEYS,
+  buildFirebaseAuthSettingsUrl,
   formatAuthError,
+  isHostAuthorized,
   isRecoverableFirestoreError,
   isValidDayKey,
   isValidFirestoreId,
@@ -218,7 +220,71 @@ function bootstrapLocalFallback(user: User): BootstrapResult {
   };
 }
 
+export interface DomainCheckResult {
+  authorized: boolean;
+  hostname: string;
+  consoleUrl: string;
+  checked: boolean;
+}
+
+let cachedDomainCheck: DomainCheckResult | null = null;
+
+function getCachedDomainCheck(): DomainCheckResult | null {
+  return cachedDomainCheck;
+}
+
+async function checkAuthorizedDomain(forceRefresh = false): Promise<DomainCheckResult> {
+  const hostname =
+    typeof window !== 'undefined' && window.location && window.location.hostname
+      ? window.location.hostname.toLowerCase()
+      : '';
+  const consoleUrl = buildFirebaseAuthSettingsUrl(firebaseConfig.projectId);
+
+  if (!forceRefresh && cachedDomainCheck && cachedDomainCheck.hostname === hostname) {
+    return cachedDomainCheck;
+  }
+
+  if (!hostname) {
+    return { authorized: true, hostname: '', consoleUrl, checked: false };
+  }
+
+  try {
+    const res = await withTimeout(
+      fetch(
+        `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
+        { method: 'GET', cache: 'no-store' }
+      ),
+      4500,
+      'verificar dominio autorizado'
+    );
+    if (!res.ok) {
+      return { authorized: true, hostname, consoleUrl, checked: false };
+    }
+    const data = (await res.json()) as { authorizedDomains?: unknown };
+    const domains = Array.isArray(data.authorizedDomains)
+      ? data.authorizedDomains.map((d) => String(d))
+      : [];
+    const result: DomainCheckResult = {
+      authorized: isHostAuthorized(hostname, domains),
+      hostname,
+      consoleUrl,
+      checked: true,
+    };
+    cachedDomainCheck = result;
+    return result;
+  } catch {
+    return { authorized: true, hostname, consoleUrl, checked: false };
+  }
+}
+
 async function signInGoogle(): Promise<User> {
+  if (cachedDomainCheck && cachedDomainCheck.checked && !cachedDomainCheck.authorized) {
+    const err = new Error(
+      `El dominio "${cachedDomainCheck.hostname}" no está autorizado en Firebase Auth.`
+    ) as Error & { code?: string };
+    err.code = 'auth/unauthorized-domain';
+    throw err;
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
@@ -677,6 +743,8 @@ async function deleteProfile(
 export interface GrimorioBridgeApi {
   subscribeAuth: (cb: (user: User | null) => void) => () => void;
   getCurrentUser: () => User | null;
+  checkAuthorizedDomain: typeof checkAuthorizedDomain;
+  getCachedDomainCheck: typeof getCachedDomainCheck;
   signInGoogle: typeof signInGoogle;
   signOutGoogle: typeof signOutGoogle;
   bootstrapUserAndProfiles: typeof bootstrapUserAndProfiles;
@@ -695,6 +763,8 @@ export interface GrimorioBridgeApi {
 const bridgeApi: GrimorioBridgeApi = {
   subscribeAuth: (cb) => onAuthStateChanged(auth, cb),
   getCurrentUser: () => auth.currentUser,
+  checkAuthorizedDomain,
+  getCachedDomainCheck,
   signInGoogle,
   signOutGoogle,
   bootstrapUserAndProfiles,
