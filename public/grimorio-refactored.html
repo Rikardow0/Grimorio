@@ -1676,6 +1676,29 @@ body[data-auth="signedOut"] .shell {
 .google-btn:active { transform: scale(0.98); }
 .google-btn:disabled { opacity: 0.6; cursor: wait; }
 
+.auth-cancel-row {
+  display: flex;
+  justify-content: center;
+  margin-top: -6px;
+}
+.auth-cancel-btn {
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  color: var(--text-sec);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.auth-cancel-btn:hover {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 .auth-note {
   margin: 0;
   font-size: 11.5px;
@@ -2729,7 +2752,9 @@ const ACCENTS={
 const authSt={
  enabled:document.body.hasAttribute('data-auth'),
  status:'loading',
+ stage:'Verificando sesión de Google…',
  busy:false,
+ slow:false,
  switching:false,
  user:null,
  profiles:[],
@@ -2737,7 +2762,23 @@ const authSt={
  editingId:'',
  err:''
 };
-let bridge=null;
+let bridge=null,authSeq=0,authSlowTimer=null,authInitTimer=null;
+
+function clearAuthSlow(){
+ clearTimeout(authSlowTimer);
+ authSlowTimer=null;
+ authSt.slow=false;
+}
+function armAuthSlow(delayMs=3800){
+ clearTimeout(authSlowTimer);
+ authSt.slow=false;
+ authSlowTimer=setTimeout(()=>{
+  if(authSt.status==='loading'||authSt.busy){
+   authSt.slow=true;
+   renderAuthGate();
+  }
+ },delayMs);
+}
 
 function curProfile(){
  return authSt.profiles.find(p=>p.id===authSt.activeProfileId)||authSt.profiles[0]||null;
@@ -2762,6 +2803,8 @@ function renderAuthGate(){
  const gate=$('#authGate'),shell=$('#shell');
  if(!gate)return;
  if(!authSt.enabled||authSt.status==='signedIn'){
+  clearAuthSlow();
+  clearTimeout(authInitTimer);
   document.body.dataset.auth='signedIn';
   gate.classList.remove('open');
   gate.innerHTML='';
@@ -2772,6 +2815,7 @@ function renderAuthGate(){
  if(shell){shell.setAttribute('aria-hidden','true');shell.inert=true}
  gate.classList.add('open');
  const isLoading=authSt.status==='loading';
+ const showCancel=authSt.slow&&(isLoading||authSt.busy);
  gate.innerHTML=`<div class="auth-card">
   <div class="auth-head">
    <span class="brand-mark auth-logo" aria-hidden="true">${BOOK_SVG_LG}</span>
@@ -2787,7 +2831,8 @@ function renderAuthGate(){
    <div class="auth-feat">${IC.shield}<span>Acceso restringido únicamente al titular verificado</span></div>
   </div>
   ${authSt.err?`<div class="auth-err" role="alert">${esc(authSt.err)}</div>`:''}
-  ${isLoading?`<div class="auth-loading" role="status"><span class="auth-spin" aria-hidden="true"></span><span>Verificando sesión de Google…</span></div>`:`<button type="button" class="google-btn" data-a="authSignIn"${authSt.busy?' disabled':''}>${GOOGLE_SVG}<span>${authSt.busy?'Conectando con Google…':'Continuar con Google'}</span></button>`}
+  ${isLoading?`<div class="auth-loading" role="status"><span class="auth-spin" aria-hidden="true"></span><span>${esc(authSt.stage||'Verificando sesión de Google…')}</span></div>`:`<button type="button" class="google-btn" data-a="authSignIn"${authSt.busy?' disabled':''}>${GOOGLE_SVG}<span>${authSt.busy?'Conectando con Google…':'Continuar con Google'}</span></button>`}
+  ${showCancel?`<div class="auth-cancel-row"><button type="button" class="auth-cancel-btn" data-a="authCancel">Cancelar y reintentar</button></div>`:''}
   <p class="auth-note">No se permite acceso sin cuenta de Google ni sesiones de invitado.</p>
  </div>`;
 }
@@ -2875,15 +2920,27 @@ async function flush(){
  }
 }
 
-async function activateProfile(profileId){
+async function activateProfile(profileId,opts){
  if(!bridge||!authSt.user)return;
+ const localOnly=!!(opts&&opts.localOnly);
  const uidVal=authSt.user.uid;
  authSt.activeProfileId=profileId;
  dirty.core=false;
  Object.keys(dirty.days).forEach(k=>{delete dirty.days[k]});
  ui.datOpen='';ui.xo=ui.vo=ui.ro=null;ui.ly=null;
 
- const remote=await bridge.loadProfileData(uidVal,profileId);
+ let remote={hasRemoteData:false,sections:{},days:{}};
+ if(!localOnly){
+  try{
+   remote=await bridge.loadProfileData(uidVal,profileId);
+  }catch(err){
+   if(bridge.isRecoverableFirestoreError&&bridge.isRecoverableFirestoreError(err)){
+    console.warn('Cloud profile load fallback to local cache:',err);
+   }else{
+    throw err;
+   }
+  }
+ }
  const localRaw=localStorage.getItem(storageKey());
  let localParsed=null;
  try{if(localRaw)localParsed=JSON.parse(localRaw)}catch(e){}
@@ -2926,51 +2983,100 @@ async function activateProfile(profileId){
   S=migrated||dflt();
   D(today);
   ensureSeed();
-  dirty.core=true;
-  Object.keys(S.days).forEach(dk=>{dirty.days[dk]=true});
-  await flush();
+  saveLocal();
+  if(!localOnly){
+   dirty.core=true;
+   Object.keys(S.days).forEach(dk=>{dirty.days[dk]=true});
+   // Never block unlocking the app on the initial full-state cloud upload
+   setTimeout(()=>{void flush()},250);
+  }
+ }
+}
+
+async function handleAuthUser(api,user){
+ const seq=++authSeq;
+ clearTimeout(authInitTimer);
+ if(!user){
+  clearAuthSlow();
+  authSt.status='signedOut';
+  authSt.stage='';
+  authSt.busy=false;
+  authSt.user=null;
+  authSt.profiles=[];
+  authSt.activeProfileId='';
+  authSt.editingId='';
+  S=dflt();
+  closeModal();
+  renderAuthGate();
+  renderProfileWidget();
+  return;
+ }
+ if(authSt.status==='signedIn'&&authSt.user&&authSt.user.uid===user.uid){
+  clearAuthSlow();
+  authSt.busy=false;
+  return;
+ }
+ authSt.status='loading';
+ authSt.stage='Cargando tus perfiles de Google…';
+ authSt.err='';
+ armAuthSlow(3800);
+ renderAuthGate();
+ try{
+  let res;
+  let localFallback=false;
+  try{
+   res=await api.bootstrapUserAndProfiles(user);
+  }catch(err){
+   if(api.isRecoverableFirestoreError&&api.isRecoverableFirestoreError(err)&&api.bootstrapLocalFallback){
+    console.warn('Firestore bootstrap fallback:',err);
+    res=api.bootstrapLocalFallback(user);
+    localFallback=true;
+   }else{
+    throw err;
+   }
+  }
+  if(seq!==authSeq)return;
+  authSt.user=res.user;
+  authSt.profiles=res.profiles;
+  authSt.activeProfileId=res.activeProfileId;
+  authSt.stage='Preparando tu espacio de trabajo…';
+  renderAuthGate();
+  authSt.status='signedIn';
+  authSt.busy=false;
+  clearAuthSlow();
+  await activateProfile(res.activeProfileId,{localOnly:localFallback});
+  if(seq!==authSeq)return;
+  renderAuthGate();
+  render();
+  tick();
+  if(localFallback){
+   toast('Sesión iniciada en modo local; la sincronización en la nube reintentará automáticamente');
+  }
+ }catch(err){
+  if(seq!==authSeq)return;
+  console.error(err);
+  clearAuthSlow();
+  authSt.err=api.formatAuthError(err);
+  authSt.status='signedOut';
+  authSt.stage='';
+  authSt.busy=false;
+  renderAuthGate();
  }
 }
 
 function connectFirebaseBridge(api){
  if(bridge)return;
  bridge=api;
- api.subscribeAuth(async user=>{
-  if(!user){
-   authSt.status='signedOut';
-   authSt.busy=false;
-   authSt.user=null;
-   authSt.profiles=[];
-   authSt.activeProfileId='';
-   authSt.editingId='';
-   S=dflt();
-   closeModal();
-   renderAuthGate();
-   renderProfileWidget();
-   return;
-  }
-  authSt.status='loading';
-  authSt.err='';
-  renderAuthGate();
-  try{
-   const res=await api.bootstrapUserAndProfiles(user);
-   authSt.user=res.user;
-   authSt.profiles=res.profiles;
-   authSt.activeProfileId=res.activeProfileId;
-   authSt.status='signedIn';
-   authSt.busy=false;
-   await activateProfile(res.activeProfileId);
-   renderAuthGate();
-   render();
-   tick();
-  }catch(err){
-   console.error(err);
-   authSt.err=api.formatAuthError(err);
+ clearTimeout(authInitTimer);
+ authInitTimer=setTimeout(()=>{
+  if(authSt.status==='loading'&&!authSt.user){
+   clearAuthSlow();
    authSt.status='signedOut';
    authSt.busy=false;
    renderAuthGate();
   }
- });
+ },6000);
+ api.subscribeAuth(user=>{void handleAuthUser(api,user)});
 }
 window.__grimorioOnBridgeReady=connectFirebaseBridge;
 
@@ -5749,15 +5855,46 @@ const A={
   mark(1,today);render();if(ui.modal==='editHoy')renderModal();
  },
  async authSignIn(){
-  if(!bridge||authSt.busy)return;
-  authSt.busy=true;authSt.err='';renderAuthGate();
-  try{
-   await bridge.signInGoogle();
-  }catch(err){
-   authSt.busy=false;
-   authSt.err=bridge.formatAuthError(err);
+  if(authSt.busy)return;
+  if(!bridge){
+   authSt.err='El módulo de acceso de Google aún se está cargando. Espera un momento o recarga la página.';
    renderAuthGate();
+   return;
   }
+  const seq=authSeq;
+  authSt.busy=true;authSt.err='';
+  armAuthSlow(4000);
+  renderAuthGate();
+  try{
+   const signedUser=await bridge.signInGoogle();
+   authSt.busy=false;
+   if(seq!==authSeq)return;
+   const targetUser=signedUser||(bridge.getCurrentUser&&bridge.getCurrentUser())||null;
+   if(targetUser&&authSt.status!=='signedIn'){
+    void handleAuthUser(bridge,targetUser);
+   }else if(!targetUser&&authSt.status!=='signedIn'){
+    clearAuthSlow();
+    renderAuthGate();
+   }
+  }catch(err){
+   clearAuthSlow();
+   authSt.busy=false;
+   if(authSt.status!=='signedIn'){
+    authSt.status='signedOut';
+    authSt.err=bridge.formatAuthError(err);
+    renderAuthGate();
+   }
+  }
+ },
+ authCancel(){
+  authSeq++;
+  clearAuthSlow();
+  clearTimeout(authInitTimer);
+  authSt.busy=false;
+  authSt.status='signedOut';
+  authSt.stage='';
+  authSt.err='Conexión cancelada. Si la ventana de Google quedó abierta en segundo plano, ciérrala y vuelve a pulsar Continuar con Google.';
+  renderAuthGate();
  },
  async authSignOut(){
   if(!bridge)return;
@@ -6054,6 +6191,7 @@ function loadFallbackBridge(){
  s.src='./firebase-bridge.bundle.js';
  s.onerror=()=>{
   if(!bridge&&authSt.status==='loading'){
+   clearAuthSlow();
    authSt.status='signedOut';
    authSt.err='No se pudo cargar el módulo de acceso de Google. Verifica tu conexión o recarga la página.';
    renderAuthGate();
@@ -6064,18 +6202,20 @@ function loadFallbackBridge(){
 window.__grimorioLoadFallbackBridge=loadFallbackBridge;
 
 if(authSt.enabled){
+ armAuthSlow(4200);
  renderAuthGate();
  if(window.__grimorioBridge){
   connectFirebaseBridge(window.__grimorioBridge);
  }else{
-  setTimeout(()=>{if(!bridge)loadFallbackBridge()},1600);
+  setTimeout(()=>{if(!bridge)loadFallbackBridge()},4200);
   setTimeout(()=>{
    if(!bridge&&authSt.status==='loading'){
+    clearAuthSlow();
     authSt.status='signedOut';
     authSt.err='El módulo de acceso tardó demasiado en responder. Verifica tu conexión y recarga la página.';
     renderAuthGate();
    }
-  },8000);
+  },10000);
  }
  setInterval(()=>{if(authSt.status==='signedIn')tick()},20000);
 }else{

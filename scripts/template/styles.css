@@ -1662,6 +1662,29 @@ body[data-auth="signedOut"] .shell {
 .google-btn:active { transform: scale(0.98); }
 .google-btn:disabled { opacity: 0.6; cursor: wait; }
 
+.auth-cancel-row {
+  display: flex;
+  justify-content: center;
+  margin-top: -6px;
+}
+.auth-cancel-btn {
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  color: var(--text-sec);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.auth-cancel-btn:hover {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 .auth-note {
   margin: 0;
   font-size: 11.5px;

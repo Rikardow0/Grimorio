@@ -200,6 +200,68 @@ export function mergeSectionsIntoState(
   return next;
 }
 
+export interface AppTimeoutError extends Error {
+  code: 'app/timeout';
+}
+
+export function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  label = 'operación'
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const err = new Error(
+        `Tiempo de espera agotado (${Math.round(ms / 1000)}s) al completar: ${label}.`
+      ) as AppTimeoutError;
+      err.code = 'app/timeout';
+      reject(err);
+    }, ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+export function isRecoverableFirestoreError(err: unknown): boolean {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '').toLowerCase()
+      : '';
+  const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase();
+
+  if (
+    msg.includes('cuenta verificada de google') ||
+    msg.includes('correo verificado') ||
+    code.startsWith('auth/')
+  ) {
+    return false;
+  }
+
+  return (
+    code === 'app/timeout' ||
+    code === 'unavailable' ||
+    code === 'deadline-exceeded' ||
+    code === 'failed-precondition' ||
+    code === 'cancelled' ||
+    code === 'aborted' ||
+    code === 'resource-exhausted' ||
+    msg.includes('tiempo de espera agotado') ||
+    msg.includes('client is offline') ||
+    msg.includes('failed to get document') ||
+    msg.includes('network') ||
+    msg.includes('requires an index') ||
+    msg.includes('quota')
+  );
+}
+
 export function formatAuthError(err: unknown): string {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
@@ -207,11 +269,17 @@ export function formatAuthError(err: unknown): string {
       : '';
   const msg = err instanceof Error ? err.message : String(err ?? '');
 
+  if (code === 'app/timeout') {
+    return 'La conexión con Google o la nube tardó demasiado en responder. Verifica tu red e inténtalo de nuevo.';
+  }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return 'Inicio de sesión cancelado. Vuelve a intentarlo cuando quieras.';
   }
   if (code === 'auth/popup-blocked') {
-    return 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes e intenta de nuevo.';
+    return 'El navegador bloqueó la ventana emergente de Google. Permite ventanas emergentes o abre la app en una pestaña independiente e intenta de nuevo.';
+  }
+  if (code === 'auth/operation-not-supported-in-this-environment') {
+    return 'Este navegador o vista embebida restringe la ventana de Google. Abre el enlace directamente en Chrome o Safari e inténtalo de nuevo.';
   }
   if (code === 'auth/unauthorized-domain') {
     const host =
@@ -222,7 +290,7 @@ export function formatAuthError(err: unknown): string {
       ? `El dominio "${host}" aún no está autorizado en Firebase Auth. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
       : 'Este dominio aún no está autorizado en Firebase Auth. Agrégalo en Authorized Domains.';
   }
-  if (code === 'auth/network-request-failed') {
+  if (code === 'auth/network-request-failed' || code === 'unavailable') {
     return 'Sin conexión de red para contactar a Google. Verifica tu conexión e inténtalo de nuevo.';
   }
   if (code === 'permission-denied' || msg.includes('Missing or insufficient permissions')) {

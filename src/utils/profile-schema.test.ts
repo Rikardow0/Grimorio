@@ -9,6 +9,8 @@ import {
   sanitizeFirestoreValue,
   splitCoreIntoSections,
   mergeSectionsIntoState,
+  withTimeout,
+  isRecoverableFirestoreError,
   formatAuthError,
 } from './profile-schema';
 
@@ -113,8 +115,34 @@ test('splitCoreIntoSections omits local base64 imgs and round-trips cleanly with
   });
 });
 
+test('withTimeout resolves fast promises and rejects stalled promises with app/timeout', async () => {
+  const ok = await withTimeout(Promise.resolve('ready'), 200, 'fast');
+  assert.equal(ok, 'ready');
+
+  await assert.rejects(
+    () => withTimeout(new Promise(() => {}), 25, 'stalled'),
+    (err: unknown) => {
+      assert.equal((err as { code?: string }).code, 'app/timeout');
+      return true;
+    }
+  );
+});
+
+test('isRecoverableFirestoreError distinguishes transient cloud/timeout errors from auth rejections', () => {
+  assert.equal(isRecoverableFirestoreError({ code: 'app/timeout' }), true);
+  assert.equal(isRecoverableFirestoreError({ code: 'unavailable' }), true);
+  assert.equal(isRecoverableFirestoreError(new Error('Failed to get document because the client is offline.')), true);
+  assert.equal(isRecoverableFirestoreError({ code: 'auth/popup-blocked' }), false);
+  assert.equal(
+    isRecoverableFirestoreError(new Error('Solo se permite el acceso con una cuenta verificada de Google.')),
+    false
+  );
+});
+
 test('formatAuthError maps Firebase error codes to clear Spanish messages', () => {
   assert.match(formatAuthError({ code: 'auth/popup-blocked' }), /ventanas emergentes/i);
   assert.match(formatAuthError({ code: 'auth/popup-closed-by-user' }), /cancelado/i);
+  assert.match(formatAuthError({ code: 'auth/operation-not-supported-in-this-environment' }), /Chrome o Safari/i);
+  assert.match(formatAuthError({ code: 'app/timeout' }), /tardó demasiado/i);
   assert.match(formatAuthError({ code: 'permission-denied' }), /Permisos insuficientes/i);
 });

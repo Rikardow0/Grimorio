@@ -1,16 +1,22 @@
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  inMemoryPersistence,
+  browserPopupRedirectResolver,
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
   signOut,
   onAuthStateChanged,
+  type Auth,
   type User,
 } from 'firebase/auth';
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   collection,
   getDoc,
@@ -21,17 +27,22 @@ import {
   deleteDoc,
   query,
   where,
+  limit,
   serverTimestamp,
+  type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import {
+  SECTION_KEYS,
   formatAuthError,
+  isRecoverableFirestoreError,
   isValidDayKey,
   isValidFirestoreId,
   makeProfileId,
   normalizeProfileInput,
   normalizeUserAccountInput,
   sanitizeFirestoreValue,
+  withTimeout,
   type ProfileAccent,
   type ProfileRecord,
   type SectionKey,
@@ -65,9 +76,40 @@ export interface FirestoreErrorInfo {
   };
 }
 
+const FIRESTORE_OP_TIMEOUT_MS = 10000;
+
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+
+function createFirestore(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalAutoDetectLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+function createAuth(): Auth {
+  try {
+    return initializeAuth(app, {
+      persistence: [
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
+        browserSessionPersistence,
+        inMemoryPersistence,
+      ],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch {
+    return getAuth(app);
+  }
+}
+
+export const db = createFirestore();
+export const auth = createAuth();
 
 export function handleFirestoreError(
   error: unknown,
@@ -99,7 +141,11 @@ export function handleFirestoreError(
 
 async function testConnection(): Promise<void> {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await withTimeout(
+      getDocFromServer(doc(db, 'test', 'connection')),
+      8000,
+      'testConnection'
+    );
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
@@ -141,29 +187,42 @@ function isGoogleProviderUser(user: User): boolean {
   return user.providerData.some((p) => p.providerId === 'google.com');
 }
 
-void getRedirectResult(auth).catch((err) => {
-  console.warn('Redirect auth warning:', err);
-});
+function bootstrapLocalFallback(user: User): BootstrapResult {
+  if (!isGoogleProviderUser(user) || !user.emailVerified) {
+    throw new Error('Solo se permite el acceso con una cuenta verificada de Google.');
+  }
+  const normalized = normalizeUserAccountInput({
+    uid: user.uid,
+    displayName: user.displayName,
+    email: user.email,
+    photoUrl: user.photoURL,
+    activeProfileId: 'principal',
+  });
+  return {
+    user: {
+      uid: user.uid,
+      displayName: normalized.displayName,
+      email: normalized.email,
+      photoUrl: normalized.photoUrl,
+    },
+    profiles: [
+      {
+        id: 'principal',
+        ownerId: user.uid,
+        name: 'Principal',
+        tagline: 'Espacio principal del Grimorio',
+        accent: 'violet',
+      },
+    ],
+    activeProfileId: 'principal',
+  };
+}
 
-async function signInGoogle(): Promise<void> {
+async function signInGoogle(): Promise<User> {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (err) {
-    const code =
-      typeof err === 'object' && err !== null && 'code' in err
-        ? String((err as { code?: unknown }).code ?? '')
-        : '';
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment'
-    ) {
-      await signInWithRedirect(auth, provider);
-      return;
-    }
-    throw err;
-  }
+  const cred = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+  return cred.user;
 }
 
 async function signOutGoogle(): Promise<void> {
@@ -193,22 +252,26 @@ async function bootstrapUserAndProfiles(user: User): Promise<BootstrapResult> {
   // Step 1: Ensure parent /users/{uid} document exists BEFORE any subcollection operations
   let userSnap;
   try {
-    userSnap = await getDoc(userRef);
+    userSnap = await withTimeout(getDoc(userRef), FIRESTORE_OP_TIMEOUT_MS, 'leer cuenta');
   } catch (err) {
     handleFirestoreError(err, OperationType.GET, userPath);
   }
 
   if (!userSnap.exists()) {
     try {
-      await setDoc(userRef, {
-        ownerId: normalized.ownerId,
-        displayName: normalized.displayName,
-        email: normalized.email,
-        photoUrl: normalized.photoUrl,
-        activeProfileId,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await withTimeout(
+        setDoc(userRef, {
+          ownerId: normalized.ownerId,
+          displayName: normalized.displayName,
+          email: normalized.email,
+          photoUrl: normalized.photoUrl,
+          activeProfileId,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }),
+        FIRESTORE_OP_TIMEOUT_MS,
+        'crear cuenta'
+      );
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, userPath);
     }
@@ -223,12 +286,16 @@ async function bootstrapUserAndProfiles(user: User): Promise<BootstrapResult> {
       data.email !== normalized.email
     ) {
       try {
-        await updateDoc(userRef, {
-          displayName: normalized.displayName,
-          photoUrl: normalized.photoUrl,
-          email: normalized.email,
-          updatedAt: serverTimestamp(),
-        });
+        await withTimeout(
+          updateDoc(userRef, {
+            displayName: normalized.displayName,
+            photoUrl: normalized.photoUrl,
+            email: normalized.email,
+            updatedAt: serverTimestamp(),
+          }),
+          FIRESTORE_OP_TIMEOUT_MS,
+          'actualizar cuenta'
+        );
       } catch (err) {
         handleFirestoreError(err, OperationType.UPDATE, userPath);
       }
@@ -239,11 +306,16 @@ async function bootstrapUserAndProfiles(user: User): Promise<BootstrapResult> {
   const profilesPath = `users/${user.uid}/profiles`;
   const profilesQuery = query(
     collection(db, 'users', user.uid, 'profiles'),
-    where('ownerId', '==', user.uid)
+    where('ownerId', '==', user.uid),
+    limit(50)
   );
   let profilesSnap;
   try {
-    profilesSnap = await getDocs(profilesQuery);
+    profilesSnap = await withTimeout(
+      getDocs(profilesQuery),
+      FIRESTORE_OP_TIMEOUT_MS,
+      'listar perfiles'
+    );
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, profilesPath);
   }
@@ -274,7 +346,11 @@ async function bootstrapUserAndProfiles(user: User): Promise<BootstrapResult> {
       updatedAt: serverTimestamp(),
     };
     try {
-      await setDoc(doc(db, 'users', user.uid, 'profiles', defaultId), defaultDoc);
+      await withTimeout(
+        setDoc(doc(db, 'users', user.uid, 'profiles', defaultId), defaultDoc),
+        FIRESTORE_OP_TIMEOUT_MS,
+        'crear perfil principal'
+      );
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, defaultPath);
     }
@@ -294,10 +370,14 @@ async function bootstrapUserAndProfiles(user: User): Promise<BootstrapResult> {
   if (!profiles.some((p) => p.id === activeProfileId)) {
     activeProfileId = profiles[0].id;
     try {
-      await updateDoc(userRef, {
-        activeProfileId,
-        updatedAt: serverTimestamp(),
-      });
+      await withTimeout(
+        updateDoc(userRef, {
+          activeProfileId,
+          updatedAt: serverTimestamp(),
+        }),
+        FIRESTORE_OP_TIMEOUT_MS,
+        'actualizar perfil activo'
+      );
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, userPath);
     }
@@ -329,23 +409,24 @@ async function loadProfileData(uid: string, profileId: string): Promise<LoadedPr
   const sectionsPath = `users/${uid}/profiles/${profileId}/sections`;
   const daysPath = `users/${uid}/profiles/${profileId}/days`;
 
-  const sectionsQuery = query(
-    collection(db, 'users', uid, 'profiles', profileId, 'sections'),
-    where('ownerId', '==', uid),
-    where('profileId', '==', profileId)
+  // Direct getDoc on the 4 fixed section keys avoids composite-index requirements and is faster
+  const sectionReads = Promise.all(
+    SECTION_KEYS.map((k) =>
+      getDoc(doc(db, 'users', uid, 'profiles', profileId, 'sections', k))
+    )
   );
   const daysQuery = query(
     collection(db, 'users', uid, 'profiles', profileId, 'days'),
     where('ownerId', '==', uid),
-    where('profileId', '==', profileId)
+    where('profileId', '==', profileId),
+    limit(120)
   );
 
-  let secSnap;
-  let daySnap;
+  let sectionSnaps;
   try {
-    [secSnap, daySnap] = await Promise.all([getDocs(sectionsQuery), getDocs(daysQuery)]);
+    sectionSnaps = await withTimeout(sectionReads, FIRESTORE_OP_TIMEOUT_MS, 'cargar secciones');
   } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, `${sectionsPath} | ${daysPath}`);
+    handleFirestoreError(err, OperationType.GET, sectionsPath);
   }
 
   const sKey = scopeKey(uid, profileId);
@@ -353,29 +434,35 @@ async function loadProfileData(uid: string, profileId: string): Promise<LoadedPr
   const daySet = new Set<string>();
 
   const sections: Partial<Record<SectionKey, Record<string, unknown>>> = {};
-  secSnap.docs.forEach((d) => {
-    const data = d.data();
-    const k = d.id as SectionKey;
-    if ((['core', 'med', 'mes', 'tbl'] as string[]).includes(k) && data.payload && typeof data.payload === 'object') {
+  sectionSnaps.forEach((snap, idx) => {
+    if (!snap.exists()) return;
+    const data = snap.data();
+    const k = SECTION_KEYS[idx];
+    if (data && data.payload && typeof data.payload === 'object') {
       sections[k] = data.payload as Record<string, unknown>;
       secSet.add(k);
     }
   });
 
   const days: Record<string, Record<string, unknown>> = {};
-  daySnap.docs.forEach((d) => {
-    const data = d.data();
-    if (isValidDayKey(d.id) && data.payload && typeof data.payload === 'object') {
-      days[d.id] = data.payload as Record<string, unknown>;
-      daySet.add(d.id);
-    }
-  });
+  try {
+    const daySnap = await withTimeout(getDocs(daysQuery), FIRESTORE_OP_TIMEOUT_MS, 'cargar días');
+    daySnap.docs.forEach((d) => {
+      const data = d.data();
+      if (isValidDayKey(d.id) && data.payload && typeof data.payload === 'object') {
+        days[d.id] = data.payload as Record<string, unknown>;
+        daySet.add(d.id);
+      }
+    });
+  } catch (err) {
+    console.warn('Days list fallback triggered:', daysPath, err);
+  }
 
   knownSections.set(sKey, secSet);
   knownDays.set(sKey, daySet);
 
   return {
-    hasRemoteData: secSnap.size > 0 || daySnap.size > 0,
+    hasRemoteData: secSet.size > 0 || daySet.size > 0,
     sections,
     days,
   };
@@ -589,9 +676,12 @@ async function deleteProfile(
 
 export interface GrimorioBridgeApi {
   subscribeAuth: (cb: (user: User | null) => void) => () => void;
+  getCurrentUser: () => User | null;
   signInGoogle: typeof signInGoogle;
   signOutGoogle: typeof signOutGoogle;
   bootstrapUserAndProfiles: typeof bootstrapUserAndProfiles;
+  bootstrapLocalFallback: typeof bootstrapLocalFallback;
+  isRecoverableFirestoreError: typeof isRecoverableFirestoreError;
   loadProfileData: typeof loadProfileData;
   saveProfileSection: typeof saveProfileSection;
   saveProfileDay: typeof saveProfileDay;
@@ -604,9 +694,12 @@ export interface GrimorioBridgeApi {
 
 const bridgeApi: GrimorioBridgeApi = {
   subscribeAuth: (cb) => onAuthStateChanged(auth, cb),
+  getCurrentUser: () => auth.currentUser,
   signInGoogle,
   signOutGoogle,
   bootstrapUserAndProfiles,
+  bootstrapLocalFallback,
+  isRecoverableFirestoreError,
   loadProfileData,
   saveProfileSection,
   saveProfileDay,
