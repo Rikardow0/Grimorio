@@ -118,6 +118,10 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  const origCode =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -138,7 +142,11 @@ export function handleFirestoreError(
     path,
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  const wrapped = new Error(JSON.stringify(errInfo)) as Error & { code?: string };
+  if (origCode) {
+    wrapped.code = origCode;
+  }
+  throw wrapped;
 }
 
 async function testConnection(): Promise<void> {
@@ -189,6 +197,11 @@ function isGoogleProviderUser(user: User): boolean {
   return user.providerData.some((p) => p.providerId === 'google.com');
 }
 
+function getGoogleUserEmail(user: User): string {
+  const providerEmail = user.providerData.find((p) => p.providerId === 'google.com')?.email;
+  return String(user.email || providerEmail || '').trim();
+}
+
 function bootstrapLocalFallback(user: User): BootstrapResult {
   if (!isGoogleProviderUser(user) || !user.emailVerified) {
     throw new Error('Solo se permite el acceso con una cuenta verificada de Google.');
@@ -196,7 +209,7 @@ function bootstrapLocalFallback(user: User): BootstrapResult {
   const normalized = normalizeUserAccountInput({
     uid: user.uid,
     displayName: user.displayName,
-    email: user.email,
+    email: getGoogleUserEmail(user),
     photoUrl: user.photoURL,
     activeProfileId: 'principal',
   });
@@ -306,7 +319,7 @@ async function bootstrapUserAndProfiles(user: User): Promise<BootstrapResult> {
   const normalized = normalizeUserAccountInput({
     uid: user.uid,
     displayName: user.displayName,
-    email: user.email,
+    email: getGoogleUserEmail(user),
     photoUrl: user.photoURL,
     activeProfileId: 'principal',
   });

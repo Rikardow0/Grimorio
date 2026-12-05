@@ -250,12 +250,33 @@ export function buildFirebaseAuthSettingsUrl(projectId: string): string {
   return `https://console.firebase.google.com/project/${pid}/authentication/settings`;
 }
 
-export function isRecoverableFirestoreError(err: unknown): boolean {
-  const code =
+function extractErrorDetails(err: unknown): { code: string; msg: string } {
+  let code =
     typeof err === 'object' && err !== null && 'code' in err
-      ? String((err as { code?: unknown }).code ?? '').toLowerCase()
+      ? String((err as { code?: unknown }).code ?? '')
       : '';
-  const msg = (err instanceof Error ? err.message : String(err ?? '')).toLowerCase();
+  let msg = err instanceof Error ? err.message : String(err ?? '');
+
+  if (msg.startsWith('{') && msg.includes('"error"')) {
+    try {
+      const parsed = JSON.parse(msg) as { error?: unknown; code?: unknown };
+      if (typeof parsed.error === 'string' && parsed.error) {
+        msg = parsed.error;
+      }
+      if (!code && typeof parsed.code === 'string') {
+        code = parsed.code;
+      }
+    } catch {
+      // Keep raw message if not valid JSON
+    }
+  }
+  return { code, msg };
+}
+
+export function isRecoverableFirestoreError(err: unknown): boolean {
+  const details = extractErrorDetails(err);
+  const code = details.code.toLowerCase();
+  const msg = details.msg.toLowerCase();
 
   if (
     msg.includes('cuenta verificada de google') ||
@@ -274,6 +295,7 @@ export function isRecoverableFirestoreError(err: unknown): boolean {
     code === 'aborted' ||
     code === 'resource-exhausted' ||
     msg.includes('tiempo de espera agotado') ||
+    msg.includes('currently unavailable') ||
     msg.includes('client is offline') ||
     msg.includes('failed to get document') ||
     msg.includes('network') ||
@@ -283,13 +305,10 @@ export function isRecoverableFirestoreError(err: unknown): boolean {
 }
 
 export function formatAuthError(err: unknown): string {
-  const code =
-    typeof err === 'object' && err !== null && 'code' in err
-      ? String((err as { code?: unknown }).code ?? '')
-      : '';
-  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const { code, msg } = extractErrorDetails(err);
+  const lowMsg = msg.toLowerCase();
 
-  if (code === 'app/timeout') {
+  if (code === 'app/timeout' || lowMsg.includes('tiempo de espera agotado')) {
     return 'La conexión con Google o la nube tardó demasiado en responder. Verifica tu red e inténtalo de nuevo.';
   }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -310,13 +329,18 @@ export function formatAuthError(err: unknown): string {
       ? `El dominio "${host}" aún no está autorizado en Firebase Auth. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
       : 'Este dominio aún no está autorizado en Firebase Auth. Agrégalo en Authorized Domains.';
   }
-  if (code === 'auth/network-request-failed' || code === 'unavailable') {
-    return 'Sin conexión de red para contactar a Google. Verifica tu conexión e inténtalo de nuevo.';
+  if (
+    code === 'auth/network-request-failed' ||
+    code === 'unavailable' ||
+    lowMsg.includes('currently unavailable') ||
+    lowMsg.includes('client is offline')
+  ) {
+    return 'Sin conexión de red para contactar a Google o la nube. Verifica tu conexión o continúa en modo navegador.';
   }
   if (code === 'permission-denied' || msg.includes('Missing or insufficient permissions')) {
     return 'Permisos insuficientes en Firestore. Verifica que tu cuenta de Google esté verificada.';
   }
-  if (code === 'resource-exhausted' || msg.toLowerCase().includes('quota')) {
+  if (code === 'resource-exhausted' || lowMsg.includes('quota')) {
     return 'Se alcanzó temporalmente la cuota de Firestore. Tus cambios quedan guardados localmente.';
   }
   return msg || 'No se pudo completar la operación con Google.';

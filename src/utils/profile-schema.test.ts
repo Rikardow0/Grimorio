@@ -160,10 +160,32 @@ test('isRecoverableFirestoreError distinguishes transient cloud/timeout errors f
   );
 });
 
-test('formatAuthError maps Firebase error codes to clear Spanish messages', () => {
+test('formatAuthError maps Firebase error codes and JSON-wrapped Firestore errors to clear Spanish messages', () => {
   assert.match(formatAuthError({ code: 'auth/popup-blocked' }), /ventanas emergentes/i);
   assert.match(formatAuthError({ code: 'auth/popup-closed-by-user' }), /cancelado/i);
   assert.match(formatAuthError({ code: 'auth/operation-not-supported-in-this-environment' }), /Chrome o Safari/i);
   assert.match(formatAuthError({ code: 'app/timeout' }), /tardó demasiado/i);
   assert.match(formatAuthError({ code: 'permission-denied' }), /Permisos insuficientes/i);
+
+  const wrappedTimeout = new Error(
+    JSON.stringify({
+      error: 'Tiempo de espera agotado (10s) al completar: leer perfiles.',
+      code: 'app/timeout',
+      operationType: 'list',
+      path: 'users/u1/profiles',
+    })
+  );
+  assert.equal(isRecoverableFirestoreError(wrappedTimeout), true);
+  assert.match(formatAuthError(wrappedTimeout), /tardó demasiado/i);
+  assert.equal(formatAuthError(wrappedTimeout).includes('{'), false);
+
+  const wrappedOffline = new Error(
+    JSON.stringify({
+      error: 'The service is currently unavailable.',
+      operationType: 'get',
+      path: 'users/u1',
+    })
+  );
+  assert.equal(isRecoverableFirestoreError(wrappedOffline), true);
+  assert.match(formatAuthError(wrappedOffline), /Sin conexión/i);
 });

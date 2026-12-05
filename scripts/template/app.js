@@ -235,23 +235,33 @@ const ACCENTS={
  emerald:['Esmeralda','#34D399'],
  amber:['Ámbar','#FBBF24']
 };
+const AUTH_MODE_KEY='grimorio:authMode';
+const LOCAL_PROFILES_KEY='grimorio:local:profiles';
+const LOCAL_ACTIVE_KEY='grimorio:local:activeProfile';
+
 const authSt={
  enabled:document.body.hasAttribute('data-auth'),
- status:'loading',
+ status:'loading', /* 'loading' | 'signedOut' | 'local' | 'signedIn' */
  stage:'Verificando sesión de Google…',
+ cloudReady:false,
  busy:false,
  slow:false,
  switching:false,
+ linkingFromLocal:false,
  domain:null,
  checkingDomain:false,
  user:null,
+ pendingUid:'',
  profiles:[],
  activeProfileId:'',
  editingId:'',
  err:''
 };
-let bridge=null,authSeq=0,authSlowTimer=null,authInitTimer=null;
+let bridge=null,authSeq=0,authSlowTimer=null,authInitTimer=null,cloudRetryInFlight=false;
 
+function isUnlocked(){
+ return !authSt.enabled||authSt.status==='signedIn'||authSt.status==='local';
+}
 function clearAuthSlow(){
  clearTimeout(authSlowTimer);
  authSlowTimer=null;
@@ -268,6 +278,35 @@ function armAuthSlow(delayMs=3800){
  },delayMs);
 }
 
+function defaultLocalProfiles(){
+ return [{id:'principal',ownerId:'local',name:'Principal',tagline:'Guardado en este navegador',accent:'violet'}];
+}
+function loadLocalProfiles(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(LOCAL_PROFILES_KEY)||'null');
+  if(Array.isArray(raw)&&raw.length){
+   return raw.filter(p=>p&&p.id&&p.name).map(p=>({
+    id:String(p.id),
+    ownerId:'local',
+    name:clean(String(p.name)).slice(0,60)||'Principal',
+    tagline:clean(String(p.tagline||'')).slice(0,140),
+    accent:ACCENTS[p.accent]?p.accent:'violet'
+   }));
+  }
+ }catch(e){}
+ return defaultLocalProfiles();
+}
+function saveLocalProfiles(list,activeId){
+ try{
+  localStorage.setItem(LOCAL_PROFILES_KEY,JSON.stringify(list));
+  if(activeId)localStorage.setItem(LOCAL_ACTIVE_KEY,activeId);
+ }catch(e){}
+}
+function makeLocalProfileId(name){
+ const slug=clean(name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32);
+ return (slug||'perfil')+'-'+uid().slice(-5);
+}
+
 function curProfile(){
  return authSt.profiles.find(p=>p.id===authSt.activeProfileId)||authSt.profiles[0]||null;
 }
@@ -278,22 +317,46 @@ function userInitials(name,email){
  return src.slice(0,2).toUpperCase()||'G';
 }
 function storageKey(){
- if(authSt.enabled&&authSt.user&&authSt.activeProfileId){
-  return 'grimorio:'+authSt.user.uid+':'+authSt.activeProfileId;
- }
+ const pid=authSt.activeProfileId||'principal';
+ if(!authSt.enabled)return 'grimorio';
+ if(authSt.status==='signedIn'&&authSt.user)return 'grimorio:'+authSt.user.uid+':'+pid;
+ if(authSt.status==='local')return 'grimorio:local:'+pid;
  return 'grimorio';
 }
 function profileScope(){
- return authSt.user&&authSt.activeProfileId?(authSt.user.uid+':'+authSt.activeProfileId):'local';
+ if(authSt.status==='signedIn'&&authSt.user&&authSt.activeProfileId){
+  return authSt.user.uid+':'+authSt.activeProfileId;
+ }
+ return 'local:'+(authSt.activeProfileId||'principal');
+}
+function renderDomainNoticeHtml(){
+ if(!(authSt.domain&&authSt.domain.checked&&!authSt.domain.authorized))return '';
+ return `<div class="auth-domain-box" role="alert">
+  <div class="auth-domain-title">Dominio pendiente de autorizar en Firebase</div>
+  <p class="auth-domain-desc">Google bloquea la ventana emergente con <em>“The requested action is invalid”</em> porque este dominio aún no está en la lista permitida:</p>
+  <div class="auth-domain-host">
+   <code>${esc(authSt.domain.hostname)}</code>
+   <button type="button" class="auth-domain-copy" data-a="authCopyHost">Copiar dominio</button>
+  </div>
+  <ol class="auth-domain-steps">
+   <li>Abre Firebase Console en <strong>Authentication → Settings → Authorized domains</strong>.</li>
+   <li>Pulsa <strong>Add domain</strong> y pega <code>${esc(authSt.domain.hostname)}</code>.</li>
+   <li>Vuelve aquí y pulsa <strong>Reverificar dominio</strong>.</li>
+  </ol>
+  <div class="auth-domain-actions">
+   <a class="auth-domain-link" href="${esc(authSt.domain.consoleUrl)}" target="_blank" rel="noopener noreferrer">Abrir Firebase Auth</a>
+   <button type="button" class="auth-cancel-btn" data-a="authRecheckDomain"${authSt.checkingDomain?' disabled':''}>${authSt.checkingDomain?'Verificando…':'Reverificar dominio'}</button>
+  </div>
+ </div>`;
 }
 
 function renderAuthGate(){
  const gate=$('#authGate'),shell=$('#shell');
  if(!gate)return;
- if(!authSt.enabled||authSt.status==='signedIn'){
+ if(isUnlocked()){
   clearAuthSlow();
   clearTimeout(authInitTimer);
-  document.body.dataset.auth='signedIn';
+  document.body.dataset.auth=authSt.status;
   gate.classList.remove('open');
   gate.innerHTML='';
   if(shell){shell.removeAttribute('aria-hidden');shell.inert=false}
@@ -304,83 +367,92 @@ function renderAuthGate(){
  gate.classList.add('open');
  const isLoading=authSt.status==='loading';
  const showCancel=authSt.slow&&(isLoading||authSt.busy);
- const domBlocked=!!(authSt.domain&&authSt.domain.checked&&!authSt.domain.authorized);
- const domBox=domBlocked?`<div class="auth-domain-box" role="alert">
-   <div class="auth-domain-title">Dominio pendiente de autorizar en Firebase</div>
-   <p class="auth-domain-desc">Google bloquea la ventana emergente con <em>“The requested action is invalid”</em> porque este dominio aún no está en la lista permitida:</p>
-   <div class="auth-domain-host">
-    <code>${esc(authSt.domain.hostname)}</code>
-    <button type="button" class="auth-domain-copy" data-a="authCopyHost">Copiar dominio</button>
-   </div>
-   <ol class="auth-domain-steps">
-    <li>Abre Firebase Console en <strong>Authentication → Settings → Authorized domains</strong>.</li>
-    <li>Pulsa <strong>Add domain</strong> y pega <code>${esc(authSt.domain.hostname)}</code>.</li>
-    <li>Vuelve aquí y pulsa <strong>Reverificar dominio</strong>.</li>
-   </ol>
-   <div class="auth-domain-actions">
-    <a class="auth-domain-link" href="${esc(authSt.domain.consoleUrl)}" target="_blank" rel="noopener noreferrer">Abrir Firebase Auth</a>
-    <button type="button" class="auth-cancel-btn" data-a="authRecheckDomain"${authSt.checkingDomain?' disabled':''}>${authSt.checkingDomain?'Verificando…':'Reverificar dominio'}</button>
-   </div>
-  </div>`:'';
+ const domBox=renderDomainNoticeHtml();
  gate.innerHTML=`<div class="auth-card">
   <div class="auth-head">
    <span class="brand-mark auth-logo" aria-hidden="true">${BOOK_SVG_LG}</span>
    <div>
     <h1 class="auth-title">Grimorio</h1>
-    <p class="auth-sub">Acceso privado exclusivo con cuenta de Google</p>
+    <p class="auth-sub">Sincroniza con Google o guarda localmente en este navegador</p>
    </div>
   </div>
-  <p class="auth-copy">Inicia sesión con tu cuenta de Google para desbloquear tus perfiles aislados y sincronizar tus registros diarios entre computador y celular.</p>
+  <p class="auth-copy">Enlaza tu cuenta de Google para sincronizar tus perfiles en PC y celular, o continúa sin cuenta guardando todo directamente en este navegador.</p>
   <div class="auth-feats">
-   <div class="auth-feat">${IC.users}<span>Múltiples perfiles independientes en una misma cuenta</span></div>
-   <div class="auth-feat">${IC.cloud}<span>Sincronización automática en tiempo real en PC y móvil</span></div>
-   <div class="auth-feat">${IC.shield}<span>Acceso restringido únicamente al titular verificado</span></div>
+   <div class="auth-feat">${IC.users}<span>Múltiples perfiles independientes en la nube o en tu navegador</span></div>
+   <div class="auth-feat">${IC.cloud}<span>Con Google: respaldo y sincronización automática en tiempo real</span></div>
+   <div class="auth-feat">${IC.shield}<span>Sin cuenta: acceso inmediato con guardado local persistente</span></div>
   </div>
   ${domBox}
-  ${!domBlocked&&authSt.err?`<div class="auth-err" role="alert">${esc(authSt.err)}</div>`:''}
+  ${!domBox&&authSt.err?`<div class="auth-err" role="alert">${esc(authSt.err)}</div>`:''}
   ${isLoading?`<div class="auth-loading" role="status"><span class="auth-spin" aria-hidden="true"></span><span>${esc(authSt.stage||'Verificando sesión de Google…')}</span></div>`:`<button type="button" class="google-btn" data-a="authSignIn"${authSt.busy?' disabled':''}>${GOOGLE_SVG}<span>${authSt.busy?'Conectando con Google…':'Continuar con Google'}</span></button>`}
   ${showCancel?`<div class="auth-cancel-row"><button type="button" class="auth-cancel-btn" data-a="authCancel">Cancelar y reintentar</button></div>`:''}
-  <p class="auth-note">No se permite acceso sin cuenta de Google ni sesiones de invitado.</p>
+  <div class="auth-or"><span>o bien</span></div>
+  <button type="button" class="local-btn" data-a="authLocal">Continuar sin cuenta (guardar en este navegador)</button>
+  <p class="auth-note">Podrás enlazar tu cuenta de Google en cualquier momento desde el menú de perfiles sin perder tus datos locales.</p>
  </div>`;
 }
 
 function renderProfileWidget(){
  const box=$('#sbProf'),mobBtn=$('#mobProfBtn');
- if(!authSt.enabled||authSt.status!=='signedIn'||!authSt.user){
+ if(!authSt.enabled||!isUnlocked()){
   if(box)box.innerHTML='';
   if(mobBtn)mobBtn.hidden=true;
   return;
  }
- const u=authSt.user,pr=curProfile();
+ const pr=curProfile();
  const accColor=(ACCENTS[pr&&pr.accent]||ACCENTS.violet)[1];
- const ini=userInitials(u.displayName,u.email);
- const av=u.photoUrl?`<img src="${esc(u.photoUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span style="display:none">${esc(ini)}</span>`:`<span>${esc(ini)}</span>`;
+ if(authSt.status==='signedIn'&&authSt.user){
+  const u=authSt.user;
+  const ini=userInitials(u.displayName,u.email);
+  const av=u.photoUrl?`<img src="${esc(u.photoUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span style="display:none">${esc(ini)}</span>`:`<span>${esc(ini)}</span>`;
+  const subTxt=authSt.cloudReady?u.email:'Modo local · pendiente de sincronizar';
+  if(box){
+   box.innerHTML=`<div class="prof-card">
+    <button type="button" class="prof-main" data-a="openModal" data-m="profiles" title="Cambiar o gestionar perfiles (${esc(pr?pr.name:'Principal')})">
+     <span class="prof-av" aria-hidden="true">${av}<i class="prof-dot" style="background:${accColor}"></i></span>
+     <span class="prof-meta">
+      <span class="prof-name">${esc(pr?clean(pr.name):'Principal')}</span>
+      <span class="prof-mail">${esc(subTxt)}</span>
+     </span>
+    </button>
+    <button type="button" class="ib prof-out" data-a="authSignOut" aria-label="Cerrar sesión de Google" title="Cerrar sesión">${IC.logout}</button>
+   </div>`;
+  }
+  if(mobBtn){
+   mobBtn.hidden=false;
+   mobBtn.setAttribute('aria-label','Perfil activo: '+(pr?clean(pr.name):'Principal')+'. Toca para gestionar perfiles');
+   mobBtn.innerHTML=`<span class="mob-prof-ini">${esc(ini)}</span><i class="prof-dot" style="background:${accColor}"></i>`;
+  }
+  return;
+ }
+ /* Modo navegador (sin cuenta de Google) */
+ const locIni=userInitials(pr?pr.name:'Local','L');
  if(box){
-  box.innerHTML=`<div class="prof-card">
-   <button type="button" class="prof-main" data-a="openModal" data-m="profiles" title="Cambiar o gestionar perfiles (${esc(pr?pr.name:'Principal')})">
-    <span class="prof-av" aria-hidden="true">${av}<i class="prof-dot" style="background:${accColor}"></i></span>
+  box.innerHTML=`<div class="prof-card prof-card-local">
+   <button type="button" class="prof-main" data-a="openModal" data-m="profiles" title="Perfiles locales y enlace con Google">
+    <span class="prof-av" aria-hidden="true"><span>${esc(locIni)}</span><i class="prof-dot" style="background:${accColor}"></i></span>
     <span class="prof-meta">
      <span class="prof-name">${esc(pr?clean(pr.name):'Principal')}</span>
-     <span class="prof-mail">${esc(u.email)}</span>
+     <span class="prof-mail">Modo navegador</span>
     </span>
    </button>
-   <button type="button" class="ib prof-out" data-a="authSignOut" aria-label="Cerrar sesión de Google" title="Cerrar sesión">${IC.logout}</button>
+   <button type="button" class="prof-link-btn" data-a="authLinkGoogle" title="Enlazar cuenta de Google"${authSt.busy?' disabled':''}>${authSt.busy?'…':'Google'}</button>
   </div>`;
  }
  if(mobBtn){
   mobBtn.hidden=false;
-  mobBtn.setAttribute('aria-label','Perfil activo: '+(pr?clean(pr.name):'Principal')+'. Toca para gestionar perfiles');
-  mobBtn.innerHTML=`<span class="mob-prof-ini">${esc(ini)}</span><i class="prof-dot" style="background:${accColor}"></i>`;
+  mobBtn.setAttribute('aria-label','Modo navegador ('+(pr?clean(pr.name):'Principal')+'). Toca para gestionar perfiles o enlazar Google');
+  mobBtn.innerHTML=`<span class="mob-prof-ini">${esc(locIni)}</span><i class="prof-dot" style="background:${accColor}"></i>`;
  }
 }
 
 /* Persistencia inmediata por día + respaldo local y nube (Firestore por perfil) */
 function saveLocal(){
- if(authSt.enabled&&authSt.status!=='signedIn')return;
+ if(!isUnlocked())return;
  try{localStorage.setItem(storageKey(),JSON.stringify(S))}catch(e){}
 }
 function mark(core,k){
- if(authSt.enabled&&authSt.status!=='signedIn')return;
+ if(!isUnlocked())return;
  const tk=k||syncToday(),e=D(tk);
  e.updatedAt=Date.now();
  if(core)dirty.core=true;
@@ -389,9 +461,13 @@ function mark(core,k){
  clearTimeout(mark.t);mark.t=setTimeout(flush,650);
 }
 async function flush(){
- if(authSt.enabled&&authSt.status!=='signedIn')return;
+ if(!isUnlocked())return;
  saveLocal();
- if(!authSt.enabled||!bridge||!authSt.user||!authSt.activeProfileId)return;
+ if(authSt.enabled&&authSt.status==='signedIn'&&!authSt.cloudReady){
+  void AuthFlow.retryCloudSync();
+  return;
+ }
+ if(!authSt.enabled||authSt.status!=='signedIn'||!authSt.cloudReady||!bridge||!authSt.user||!authSt.activeProfileId)return;
  const uidVal=authSt.user.uid,pid=authSt.activeProfileId,sc=profileScope();
  try{
   if(dirty.core){
@@ -427,7 +503,38 @@ async function flush(){
  }
 }
 
+function readStoredState(k){
+ try{
+  const raw=localStorage.getItem(k);
+  if(!raw)return null;
+  const parsed=JSON.parse(raw);
+  if(parsed&&parsed.core&&parsed.days)return parsed;
+ }catch(e){}
+ return null;
+}
+
+function activateLocalProfile(profileId){
+ authSt.activeProfileId=profileId;
+ saveLocalProfiles(authSt.profiles,profileId);
+ dirty.core=false;
+ Object.keys(dirty.days).forEach(k=>{delete dirty.days[k]});
+ ui.datOpen='';ui.xo=ui.vo=ui.ro=null;ui.ly=null;
+
+ let loaded=readStoredState('grimorio:local:'+profileId);
+ if(!loaded&&profileId==='principal'){
+  loaded=readStoredState('grimorio');
+ }
+ S=loaded||dflt();
+ D(today);
+ ensureSeed();
+ saveLocal();
+}
+
 async function activateProfile(profileId,opts){
+ if(authSt.status==='local'){
+  activateLocalProfile(profileId);
+  return;
+ }
  if(!bridge||!authSt.user)return;
  const localOnly=!!(opts&&opts.localOnly);
  const uidVal=authSt.user.uid;
@@ -448,9 +555,7 @@ async function activateProfile(profileId,opts){
    }
   }
  }
- const localRaw=localStorage.getItem(storageKey());
- let localParsed=null;
- try{if(localRaw)localParsed=JSON.parse(localRaw)}catch(e){}
+ const localParsed=readStoredState(storageKey());
 
  if(remote.hasRemoteData){
   const n=dflt();
@@ -478,132 +583,343 @@ async function activateProfile(profileId,opts){
   Object.keys(dirty.days).forEach(k=>{delete dirty.days[k]});
   saveLocal();
  }else{
-  let migrated=null;
-  if(localParsed&&localParsed.core&&localParsed.days){
-   migrated=localParsed;
-  }else if(profileId==='principal'){
-   try{
-    const legacy=JSON.parse(localStorage.getItem('grimorio'));
-    if(legacy&&legacy.core&&legacy.days)migrated=legacy;
-   }catch(e){}
+  let migrated=localParsed;
+  if(!migrated&&profileId==='principal'){
+   migrated=readStoredState('grimorio:local:principal')||readStoredState('grimorio');
   }
   S=migrated||dflt();
   D(today);
   ensureSeed();
   saveLocal();
-  if(!localOnly){
+  if(!localOnly&&authSt.cloudReady){
    dirty.core=true;
    Object.keys(S.days).forEach(dk=>{dirty.days[dk]=true});
-   // Never block unlocking the app on the initial full-state cloud upload
    setTimeout(()=>{void flush()},250);
   }
  }
 }
 
-async function handleAuthUser(api,user){
- const seq=++authSeq;
- clearTimeout(authInitTimer);
- if(!user){
-  clearAuthSlow();
-  authSt.status='signedOut';
-  authSt.stage='';
-  authSt.busy=false;
-  authSt.user=null;
-  authSt.profiles=[];
-  authSt.activeProfileId='';
-  authSt.editingId='';
-  S=dflt();
-  closeModal();
-  renderAuthGate();
-  renderProfileWidget();
-  return;
- }
- if(authSt.status==='signedIn'&&authSt.user&&authSt.user.uid===user.uid){
-  clearAuthSlow();
-  authSt.busy=false;
-  return;
- }
- authSt.status='loading';
- authSt.stage='Cargando tus perfiles de Google…';
- authSt.err='';
- armAuthSlow(3800);
- renderAuthGate();
- try{
-  let res;
-  let localFallback=false;
-  try{
-   res=await api.bootstrapUserAndProfiles(user);
-  }catch(err){
-   if(api.isRecoverableFirestoreError&&api.isRecoverableFirestoreError(err)&&api.bootstrapLocalFallback){
-    console.warn('Firestore bootstrap fallback:',err);
-    res=api.bootstrapLocalFallback(user);
-    localFallback=true;
-   }else{
-    throw err;
+/* ==================== FLUJO ORGANIZADO DE AUTENTICACIÓN Y ENLACE GOOGLE ==================== */
+const AuthFlow={
+ init(api){
+  if(bridge)return;
+  bridge=api;
+  void AuthFlow.verifyDomain(false);
+  clearTimeout(authInitTimer);
+  authInitTimer=setTimeout(()=>{
+   if(authSt.status==='loading'&&!authSt.user){
+    clearAuthSlow();
+    if(AuthFlow.prefersLocal()){
+     AuthFlow.enterLocalMode(true);
+    }else{
+     authSt.status='signedOut';
+     authSt.busy=false;
+     renderAuthGate();
+    }
    }
+  },6000);
+  api.subscribeAuth(user=>{void AuthFlow.handleGoogleUser(user)});
+ },
+
+ prefersLocal(){
+  try{return localStorage.getItem(AUTH_MODE_KEY)==='local'}catch(e){return false}
+ },
+
+ async verifyDomain(forceRefresh){
+  if(!bridge||typeof bridge.checkAuthorizedDomain!=='function')return null;
+  authSt.checkingDomain=true;
+  if(forceRefresh){
+   if(!isUnlocked())renderAuthGate();
+   if(ui.modal==='profiles')renderModal();
   }
-  if(seq!==authSeq)return;
-  authSt.user=res.user;
-  authSt.profiles=res.profiles;
-  authSt.activeProfileId=res.activeProfileId;
-  authSt.stage='Preparando tu espacio de trabajo…';
-  renderAuthGate();
-  authSt.status='signedIn';
-  authSt.busy=false;
+  try{
+   const res=await bridge.checkAuthorizedDomain(!!forceRefresh);
+   authSt.domain=res;
+   if(res&&res.authorized&&authSt.err&&authSt.err.includes('autorizado')){
+    authSt.err='';
+   }
+   return res;
+  }finally{
+   authSt.checkingDomain=false;
+   if(!isUnlocked())renderAuthGate();
+   if(ui.modal==='profiles')renderModal();
+  }
+ },
+
+ enterLocalMode(silent){
+  authSeq++;
   clearAuthSlow();
-  await activateProfile(res.activeProfileId,{localOnly:localFallback});
-  if(seq!==authSeq)return;
+  clearTimeout(authInitTimer);
+  authSt.busy=false;
+  authSt.linkingFromLocal=false;
+  authSt.cloudReady=false;
+  authSt.err='';
+  authSt.stage='';
+  authSt.user=null;
+  authSt.pendingUid='';
+  authSt.editingId='';
+  authSt.status='local';
+  try{localStorage.setItem(AUTH_MODE_KEY,'local')}catch(e){}
+  const list=loadLocalProfiles();
+  let savedActive='principal';
+  try{savedActive=localStorage.getItem(LOCAL_ACTIVE_KEY)||list[0].id}catch(e){}
+  if(!list.some(p=>p.id===savedActive))savedActive=list[0].id;
+  authSt.profiles=list;
+  activateLocalProfile(savedActive);
+  closeModal();
   renderAuthGate();
   render();
   tick();
-  if(localFallback){
-   toast('Sesión iniciada en modo local; la sincronización en la nube reintentará automáticamente');
-  }
- }catch(err){
-  if(seq!==authSeq)return;
-  console.error(err);
+  if(!silent)toast('Modo navegador activo · tus datos se guardan localmente');
+ },
+
+ showAuthGate(){
+  clearTimeout(mark.t);
+  saveLocal();
+  try{localStorage.removeItem(AUTH_MODE_KEY)}catch(e){}
+  authSeq++;
   clearAuthSlow();
-  authSt.err=api.formatAuthError(err);
+  authSt.busy=false;
+  authSt.linkingFromLocal=false;
+  authSt.cloudReady=false;
   authSt.status='signedOut';
   authSt.stage='';
-  authSt.busy=false;
+  authSt.user=null;
+  authSt.pendingUid='';
+  authSt.editingId='';
+  closeModal();
   renderAuthGate();
- }
-}
+  renderProfileWidget();
+ },
 
-async function verifyAuthDomain(api,forceRefresh){
- if(!api||typeof api.checkAuthorizedDomain!=='function')return null;
- authSt.checkingDomain=true;
- if(forceRefresh)renderAuthGate();
- try{
-  const res=await api.checkAuthorizedDomain(!!forceRefresh);
-  authSt.domain=res;
-  if(res&&res.authorized&&authSt.err&&authSt.err.includes('autorizado')){
-   authSt.err='';
+ async startGoogleSignIn(fromLocal){
+  if(authSt.busy)return;
+  if(!bridge){
+   const msg='El módulo de acceso de Google aún se está cargando. Espera un momento o recarga la página.';
+   if(fromLocal)toast(msg);
+   else{authSt.err=msg;renderAuthGate()}
+   return;
   }
-  return res;
- }finally{
-  authSt.checkingDomain=false;
-  if(authSt.status!=='signedIn')renderAuthGate();
+  if(authSt.domain&&authSt.domain.checked&&!authSt.domain.authorized){
+   const refreshed=await AuthFlow.verifyDomain(true);
+   if(refreshed&&refreshed.checked&&!refreshed.authorized){
+    if(fromLocal){
+     ui.modal='profiles';renderModal();
+    }
+    toast('Agrega '+refreshed.hostname+' en Firebase Auth → Authorized domains para enlazar Google');
+    return;
+   }
+   toast('Dominio autorizado. Pulsa de nuevo para abrir la ventana de Google.');
+   return;
+  }
+  const seq=authSeq;
+  authSt.busy=true;
+  authSt.err='';
+  authSt.linkingFromLocal=!!fromLocal;
+  if(!fromLocal){
+   armAuthSlow(4000);
+   renderAuthGate();
+  }else{
+   renderProfileWidget();
+   if(ui.modal==='profiles')renderModal();
+  }
+  try{
+   const signedUser=await bridge.signInGoogle();
+   authSt.busy=false;
+   if(seq!==authSeq)return;
+   const targetUser=signedUser||(bridge.getCurrentUser&&bridge.getCurrentUser())||null;
+   if(targetUser&&authSt.status!=='signedIn'){
+    void AuthFlow.handleGoogleUser(targetUser);
+   }else if(!targetUser&&authSt.status!=='signedIn'){
+    clearAuthSlow();
+    authSt.linkingFromLocal=false;
+    if(fromLocal){
+     renderProfileWidget();
+     if(ui.modal==='profiles')renderModal();
+    }else{
+     renderAuthGate();
+    }
+   }
+  }catch(err){
+   clearAuthSlow();
+   authSt.busy=false;
+   const msg=bridge.formatAuthError(err);
+   if(authSt.status!=='signedIn'){
+    if(fromLocal){
+     authSt.linkingFromLocal=false;
+     renderProfileWidget();
+     if(ui.modal==='profiles')renderModal();
+     toast(msg);
+    }else{
+     authSt.status='signedOut';
+     authSt.err=msg;
+     renderAuthGate();
+    }
+   }
+  }
+ },
+
+ async handleGoogleUser(user){
+  clearTimeout(authInitTimer);
+  if(user&&((authSt.status==='signedIn'&&authSt.user&&authSt.user.uid===user.uid)||(authSt.status==='loading'&&authSt.pendingUid===user.uid))){
+   clearAuthSlow();
+   authSt.busy=false;
+   authSt.linkingFromLocal=false;
+   return;
+  }
+  const seq=++authSeq;
+  const wasLocal=authSt.status==='local'||authSt.linkingFromLocal;
+  if(!user){
+   clearAuthSlow();
+   authSt.busy=false;
+   authSt.linkingFromLocal=false;
+   authSt.cloudReady=false;
+   authSt.pendingUid='';
+   if(AuthFlow.prefersLocal()){
+    AuthFlow.enterLocalMode(true);
+    return;
+   }
+   authSt.status='signedOut';
+   authSt.stage='';
+   authSt.user=null;
+   authSt.profiles=[];
+   authSt.activeProfileId='';
+   authSt.editingId='';
+   S=dflt();
+   closeModal();
+   renderAuthGate();
+   renderProfileWidget();
+   return;
+  }
+  if(wasLocal)saveLocal();
+  authSt.pendingUid=user.uid;
+  authSt.status='loading';
+  authSt.stage='Verificando cuenta y perfiles de Google…';
+  authSt.err='';
+  armAuthSlow(3800);
+  renderAuthGate();
+  try{
+   let res;
+   let localFallback=false;
+   try{
+    res=await bridge.bootstrapUserAndProfiles(user);
+   }catch(err){
+    if(bridge.isRecoverableFirestoreError&&bridge.isRecoverableFirestoreError(err)&&bridge.bootstrapLocalFallback){
+     console.warn('Firestore bootstrap fallback:',err);
+     res=bridge.bootstrapLocalFallback(user);
+     localFallback=true;
+    }else{
+     throw err;
+    }
+   }
+   if(seq!==authSeq)return;
+   try{localStorage.removeItem(AUTH_MODE_KEY)}catch(e){}
+   authSt.user=res.user;
+   authSt.profiles=res.profiles;
+   authSt.activeProfileId=res.activeProfileId;
+   authSt.cloudReady=!localFallback;
+   authSt.stage='Cargando tus datos y perfiles…';
+   renderAuthGate();
+   authSt.status='signedIn';
+   authSt.busy=false;
+   authSt.linkingFromLocal=false;
+   await activateProfile(res.activeProfileId,{localOnly:localFallback});
+   if(seq!==authSeq)return;
+   authSt.pendingUid='';
+   clearAuthSlow();
+   closeModal();
+   renderAuthGate();
+   render();
+   tick();
+   if(localFallback){
+    toast('Google verificado en modo local; sincronizará con la nube al reconectar');
+   }else if(wasLocal){
+    toast('Cuenta de Google enlazada: '+res.user.email);
+   }
+  }catch(err){
+   if(seq!==authSeq)return;
+   console.error(err);
+   clearAuthSlow();
+   const msg=bridge.formatAuthError(err);
+   authSt.busy=false;
+   authSt.linkingFromLocal=false;
+   authSt.cloudReady=false;
+   authSt.pendingUid='';
+   if(wasLocal){
+    AuthFlow.enterLocalMode(true);
+    toast(msg);
+   }else{
+    authSt.err=msg;
+    authSt.status='signedOut';
+    authSt.stage='';
+    renderAuthGate();
+   }
+  }
+ },
+
+ async retryCloudSync(){
+  if(cloudRetryInFlight||!bridge||authSt.status!=='signedIn'||authSt.cloudReady)return;
+  const curUser=bridge.getCurrentUser&&bridge.getCurrentUser();
+  if(!curUser)return;
+  cloudRetryInFlight=true;
+  try{
+   const res=await bridge.bootstrapUserAndProfiles(curUser);
+   authSt.profiles=res.profiles;
+   authSt.cloudReady=true;
+   dirty.core=true;
+   Object.keys(S.days).forEach(dk=>{dirty.days[dk]=true});
+   renderProfileWidget();
+   await flush();
+   toast('Sincronización con la nube restablecida');
+  }catch(e){
+   console.warn('Cloud retry deferred:',e);
+  }finally{
+   cloudRetryInFlight=false;
+  }
+ },
+
+ cancelPending(){
+  const returnToLocal=authSt.linkingFromLocal||AuthFlow.prefersLocal();
+  authSeq++;
+  clearAuthSlow();
+  clearTimeout(authInitTimer);
+  authSt.busy=false;
+  authSt.linkingFromLocal=false;
+  authSt.pendingUid='';
+  if(returnToLocal){
+   AuthFlow.enterLocalMode(true);
+   toast('Conexión con Google cancelada; sigues en modo navegador');
+   return;
+  }
+  authSt.status='signedOut';
+  authSt.stage='';
+  authSt.err='Conexión cancelada. Si la ventana de Google quedó abierta en segundo plano, ciérrala y vuelve a pulsar Continuar con Google.';
+  renderAuthGate();
+ },
+
+ async signOut(){
+  clearTimeout(mark.t);
+  try{
+   await flush();
+   try{localStorage.removeItem(AUTH_MODE_KEY)}catch(e){}
+   if(bridge&&authSt.status==='signedIn'){
+    await bridge.signOutGoogle();
+   }
+   if(authSt.status!=='signedOut'){
+    AuthFlow.showAuthGate();
+   }
+   toast('Sesión cerrada');
+  }catch(err){
+   toast(bridge?bridge.formatAuthError(err):'No se pudo cerrar sesión');
+  }
  }
-}
+};
 
 function connectFirebaseBridge(api){
- if(bridge)return;
- bridge=api;
- void verifyAuthDomain(api,false);
- clearTimeout(authInitTimer);
- authInitTimer=setTimeout(()=>{
-  if(authSt.status==='loading'&&!authSt.user){
-   clearAuthSlow();
-   authSt.status='signedOut';
-   authSt.busy=false;
-   renderAuthGate();
-  }
- },6000);
- api.subscribeAuth(user=>{void handleAuthUser(api,user)});
+ AuthFlow.init(api);
 }
 window.__grimorioOnBridgeReady=connectFirebaseBridge;
+window.addEventListener('online',()=>{if(authSt.status==='signedIn'&&!authSt.cloudReady)void AuthFlow.retryCloudSync()});
 
 if(!authSt.enabled){
  try{const o=JSON.parse(localStorage.getItem('grimorio'));if(o&&o.core&&o.days)S=o}catch(e){}
@@ -1786,9 +2102,9 @@ function renderModal(){
    </div>
   </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
  }else if(m==='profiles'){
-  const u=authSt.user;if(!u){closeModal();return}
-  const ini=userInitials(u.displayName,u.email);
-  const av=u.photoUrl?`<img src="${esc(u.photoUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span style="display:none">${esc(ini)}</span>`:`<span>${esc(ini)}</span>`;
+  const isLocalMode=authSt.status==='local';
+  const u=authSt.user;
+  if(!isLocalMode&&!u){closeModal();return}
   const accOpts=cur=>Object.keys(ACCENTS).map(k=>`<option value="${k}"${cur===k?' selected':''}>${ACCENTS[k][0]}</option>`).join('');
   const list=authSt.profiles.map(p=>{
    const isOn=p.id===authSt.activeProfileId;
@@ -1824,8 +2140,23 @@ function renderModal(){
     </div>
    </div>`;
   }).join('');
-  box.innerHTML=`${hd('Perfiles de tu cuenta Google')}<div class="modal-bd">
-   <div class="prof-modal-acct">
+  let acctBlock='';
+  if(isLocalMode){
+   const domBox=renderDomainNoticeHtml();
+   acctBlock=`<div class="prof-modal-acct prof-modal-local">
+    <span class="prof-av" aria-hidden="true"><span>L</span></span>
+    <div class="grow" style="min-width:0">
+     <div style="font-weight:600">Modo navegador (sin cuenta)</div>
+     <div class="mono mu" style="font-size:11px">Tus cambios se guardan localmente en este dispositivo</div>
+    </div>
+    <button type="button" class="btn-s" data-a="authShowGate">Pantalla de acceso</button>
+   </div>
+   ${domBox}
+   <button type="button" class="google-btn" data-a="authLinkGoogle"${authSt.busy?' disabled':''}>${GOOGLE_SVG}<span>${authSt.busy?'Conectando con Google…':'Enlazar cuenta de Google'}</span></button>`;
+  }else{
+   const ini=userInitials(u.displayName,u.email);
+   const av=u.photoUrl?`<img src="${esc(u.photoUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span style="display:none">${esc(ini)}</span>`:`<span>${esc(ini)}</span>`;
+   acctBlock=`<div class="prof-modal-acct">
     <span class="prof-av" aria-hidden="true">${av}</span>
     <div class="grow" style="min-width:0">
      <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(clean(u.displayName))}</div>
@@ -1833,7 +2164,11 @@ function renderModal(){
     </div>
     <button type="button" class="btn-s danger" data-a="authSignOut">${IC.logout}<span>Cerrar sesión</span></button>
    </div>
-   <div class="field-lbl" style="margin-top:2px">Tus perfiles aislados (${authSt.profiles.length})</div>
+   ${!authSt.cloudReady?`<div class="auth-domain-box"><div class="auth-domain-title">Sincronización en la nube pendiente</div><p class="auth-domain-desc">Tus datos están guardados localmente en este navegador. Puedes reintentar la conexión con Firestore ahora.</p><div class="auth-domain-actions"><button type="button" class="auth-cancel-btn" data-a="authRetryCloud">Reintentar sincronización</button></div></div>`:''}`;
+  }
+  box.innerHTML=`${hd(isLocalMode?'Perfiles locales y enlace Google':'Perfiles de tu cuenta Google')}<div class="modal-bd">
+   ${acctBlock}
+   <div class="field-lbl" style="margin-top:2px">${isLocalMode?'Tus perfiles en este navegador':'Tus perfiles aislados'} (${authSt.profiles.length})</div>
    <div class="prof-list">${list}</div>
    <div class="fx-builder" style="margin-top:4px">
     <div class="field-lbl" style="margin-bottom:8px">Crear nuevo perfil</div>
@@ -2385,45 +2720,19 @@ const A={
   mark(1,today);render();if(ui.modal==='editHoy')renderModal();
  },
  async authSignIn(){
-  if(authSt.busy)return;
-  if(!bridge){
-   authSt.err='El módulo de acceso de Google aún se está cargando. Espera un momento o recarga la página.';
-   renderAuthGate();
-   return;
-  }
-  if(authSt.domain&&authSt.domain.checked&&!authSt.domain.authorized){
-   const refreshed=await verifyAuthDomain(bridge,true);
-   if(refreshed&&refreshed.checked&&!refreshed.authorized){
-    toast('Agrega '+refreshed.hostname+' en Firebase Auth → Authorized domains y vuelve a intentar');
-    return;
-   }
-   toast('Dominio autorizado. Pulsa Continuar con Google para abrir la ventana.');
-   return;
-  }
-  const seq=authSeq;
-  authSt.busy=true;authSt.err='';
-  armAuthSlow(4000);
-  renderAuthGate();
-  try{
-   const signedUser=await bridge.signInGoogle();
-   authSt.busy=false;
-   if(seq!==authSeq)return;
-   const targetUser=signedUser||(bridge.getCurrentUser&&bridge.getCurrentUser())||null;
-   if(targetUser&&authSt.status!=='signedIn'){
-    void handleAuthUser(bridge,targetUser);
-   }else if(!targetUser&&authSt.status!=='signedIn'){
-    clearAuthSlow();
-    renderAuthGate();
-   }
-  }catch(err){
-   clearAuthSlow();
-   authSt.busy=false;
-   if(authSt.status!=='signedIn'){
-    authSt.status='signedOut';
-    authSt.err=bridge.formatAuthError(err);
-    renderAuthGate();
-   }
-  }
+  await AuthFlow.startGoogleSignIn(false);
+ },
+ async authLinkGoogle(){
+  await AuthFlow.startGoogleSignIn(true);
+ },
+ authLocal(){
+  AuthFlow.enterLocalMode(false);
+ },
+ authShowGate(){
+  AuthFlow.showAuthGate();
+ },
+ authRetryCloud(){
+  void AuthFlow.retryCloudSync();
  },
  authCopyHost(){
   const host=(authSt.domain&&authSt.domain.hostname)||window.location.hostname||'';
@@ -2436,7 +2745,7 @@ const A={
  },
  async authRecheckDomain(){
   if(!bridge||authSt.checkingDomain)return;
-  const res=await verifyAuthDomain(bridge,true);
+  const res=await AuthFlow.verifyDomain(true);
   if(res&&res.authorized){
    toast('Dominio verificado. Ya puedes iniciar sesión con Google.');
   }else if(res){
@@ -2444,34 +2753,29 @@ const A={
   }
  },
  authCancel(){
-  authSeq++;
-  clearAuthSlow();
-  clearTimeout(authInitTimer);
-  authSt.busy=false;
-  authSt.status='signedOut';
-  authSt.stage='';
-  authSt.err='Conexión cancelada. Si la ventana de Google quedó abierta en segundo plano, ciérrala y vuelve a pulsar Continuar con Google.';
-  renderAuthGate();
+  AuthFlow.cancelPending();
  },
  async authSignOut(){
-  if(!bridge)return;
-  try{
-   clearTimeout(mark.t);
-   await flush();
-   await bridge.signOutGoogle();
-   toast('Sesión cerrada');
-  }catch(err){
-   toast(bridge.formatAuthError(err));
-  }
+  await AuthFlow.signOut();
  },
  async profSwitch(d){
-  if(!bridge||!authSt.user||authSt.switching||d.id===authSt.activeProfileId)return;
+  if(authSt.switching||d.id===authSt.activeProfileId)return;
+  if(authSt.status==='local'){
+   saveLocal();
+   activateLocalProfile(d.id);
+   authSt.editingId='';
+   closeModal();render();
+   const pr=curProfile();
+   toast('Perfil local activo: '+(pr?clean(pr.name):d.id));
+   return;
+  }
+  if(!bridge||!authSt.user)return;
   authSt.switching=true;renderModal();
   try{
    clearTimeout(mark.t);
    await flush();
-   await bridge.setActiveProfile(authSt.user.uid,d.id);
-   await activateProfile(d.id);
+   if(authSt.cloudReady)await bridge.setActiveProfile(authSt.user.uid,d.id);
+   await activateProfile(d.id,{localOnly:!authSt.cloudReady});
    authSt.editingId='';
    closeModal();render();
    const pr=curProfile();
@@ -2484,11 +2788,21 @@ const A={
   }
  },
  async profAdd(){
-  if(!bridge||!authSt.user||authSt.switching)return;
-  const nm=($('#npName')?$('#npName').value:'').trim();
-  const tag=($('#npTag')?$('#npTag').value:'').trim();
+  if(authSt.switching)return;
+  const nm=clean(($('#npName')?$('#npName').value:'').trim()).slice(0,60);
+  const tag=clean(($('#npTag')?$('#npTag').value:'').trim()).slice(0,140);
   const accVal=$('#npAcc')?$('#npAcc').value:'violet';
   if(!nm){toast('Escribe un nombre para el perfil');return}
+  if(authSt.status==='local'){
+   saveLocal();
+   const created={id:makeLocalProfileId(nm),ownerId:'local',name:nm,tagline:tag,accent:ACCENTS[accVal]?accVal:'violet'};
+   authSt.profiles.push(created);
+   activateLocalProfile(created.id);
+   closeModal();render();
+   toast('Perfil local creado: '+created.name);
+   return;
+  }
+  if(!bridge||!authSt.user)return;
   authSt.switching=true;renderModal();
   try{
    clearTimeout(mark.t);
@@ -2508,11 +2822,20 @@ const A={
  profEdit(d){authSt.editingId=d.id;renderModal()},
  profEditCancel(){authSt.editingId='';renderModal()},
  async profSave(d){
-  if(!bridge||!authSt.user||authSt.switching)return;
-  const nm=($('#epName')?$('#epName').value:'').trim();
-  const tag=($('#epTag')?$('#epTag').value:'').trim();
+  if(authSt.switching)return;
+  const nm=clean(($('#epName')?$('#epName').value:'').trim()).slice(0,60);
+  const tag=clean(($('#epTag')?$('#epTag').value:'').trim()).slice(0,140);
   const accVal=$('#epAcc')?$('#epAcc').value:'violet';
   if(!nm){toast('Escribe un nombre para el perfil');return}
+  if(authSt.status==='local'){
+   authSt.profiles=authSt.profiles.map(p=>p.id===d.id?Object.assign({},p,{name:nm,tagline:tag,accent:ACCENTS[accVal]?accVal:'violet'}):p);
+   saveLocalProfiles(authSt.profiles,authSt.activeProfileId);
+   authSt.editingId='';
+   render();renderModal();
+   toast('Perfil local actualizado');
+   return;
+  }
+  if(!bridge||!authSt.user)return;
   authSt.switching=true;renderModal();
   try{
    const updated=await bridge.updateProfile(authSt.user.uid,d.id,{name:nm,tagline:tag,accent:accVal});
@@ -2528,11 +2851,22 @@ const A={
   }
  },
  async profDel(d,t){
-  if(!bridge||!authSt.user||authSt.switching)return;
+  if(authSt.switching)return;
   if(authSt.profiles.length<=1){toast('Debes conservar al menos un perfil');return}
   if(!conf('prof'+d.id,t))return;
   const remaining=authSt.profiles.filter(p=>p.id!==d.id);
   const fallback=remaining[0];
+  if(authSt.status==='local'){
+   try{localStorage.removeItem('grimorio:local:'+d.id)}catch(e){}
+   authSt.profiles=remaining;
+   if(authSt.editingId===d.id)authSt.editingId='';
+   if(authSt.activeProfileId===d.id)activateLocalProfile(fallback.id);
+   else saveLocalProfiles(authSt.profiles,authSt.activeProfileId);
+   render();renderModal();
+   toast('Perfil local eliminado');
+   return;
+  }
+  if(!bridge||!authSt.user)return;
   authSt.switching=true;renderModal();
   try{
    clearTimeout(mark.t);
@@ -2768,13 +3102,17 @@ if(authSt.enabled){
   setTimeout(()=>{
    if(!bridge&&authSt.status==='loading'){
     clearAuthSlow();
-    authSt.status='signedOut';
-    authSt.err='El módulo de acceso tardó demasiado en responder. Verifica tu conexión y recarga la página.';
-    renderAuthGate();
+    if(AuthFlow.prefersLocal()){
+     AuthFlow.enterLocalMode(true);
+    }else{
+     authSt.status='signedOut';
+     authSt.err='El módulo de acceso de Google tardó demasiado. Puedes reintentar o continuar sin cuenta guardando en este navegador.';
+     renderAuthGate();
+    }
    }
   },10000);
  }
- setInterval(()=>{if(authSt.status==='signedIn')tick()},20000);
+ setInterval(()=>{if(isUnlocked())tick()},20000);
 }else{
  ensureSeed();D(today);render();setInterval(tick,20000);tick();
 }
