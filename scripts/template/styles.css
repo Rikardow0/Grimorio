@@ -659,7 +659,7 @@ input, textarea, select {
   width: 100%;
   transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
 }
-input[type="number"], input[type="time"] { font-family: var(--mono); font-variant-numeric: tabular-nums; color-scheme: dark; }
+input[type="number"], input[type="time"], input[type="date"] { font-family: var(--mono); font-variant-numeric: tabular-nums; color-scheme: dark; }
 input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex: none; }
 input:focus, textarea:focus, select:focus {
   outline: none;
@@ -1811,6 +1811,124 @@ body[data-auth="signedOut"] .shell {
 .mob-prof-btn { display: none; position: relative; }
 .mob-prof-ini { font-family: var(--mono); font-size: 11px; font-weight: 600; }
 
+/* ==================== PLAN DE ENTRENAMIENTO Y OBJETIVOS (PC) ==================== */
+.trn-phase-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(143, 117, 240, 0.3);
+  background: rgba(143, 117, 240, 0.08);
+  font-size: 12.5px;
+  color: var(--text-sec);
+}
+.trn-phase-strip b { color: var(--text); font-weight: 600; }
+
+.trn-ex-list { display: flex; flex-direction: column; }
+.trn-ex-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  transition: opacity 160ms var(--ease);
+}
+.trn-ex-row:first-child { border-top: 0; padding-top: 0; }
+.trn-ex-row.is-done { opacity: 0.62; }
+.trn-ex-row.is-done .trn-ex-title { text-decoration: line-through; color: var(--text-sec); }
+.trn-ex-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+}
+.trn-ex-cue {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  color: var(--text-sec);
+  line-height: 1.5;
+}
+.trn-rest-card {
+  background: var(--bg-elev);
+  border-style: dashed;
+}
+.trn-macro-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-sec);
+}
+.trn-macro-bar b { color: var(--text); }
+
+.trn-goals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.trn-goal-card {
+  padding: 14px 15px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  display: flex;
+  flex-direction: column;
+}
+.trn-goal-hd { margin-bottom: 2px; }
+.trn-goal-pct {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-hi);
+  padding: 0 4px;
+}
+
+.trn-macro-list { display: grid; gap: 10px; }
+.trn-macro-row {
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+.trn-macro-row.on {
+  border-color: rgba(143, 117, 240, 0.55);
+  background: rgba(143, 117, 240, 0.08);
+}
+
+.trn-wk-list { display: grid; gap: 10px; }
+.trn-wk-card {
+  padding: 13px 15px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+.trn-wk-card.today,
+.trn-wk-card.on {
+  border-color: rgba(143, 117, 240, 0.55);
+  background: rgba(143, 117, 240, 0.07);
+}
+.trn-wk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.trn-wk-grid p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--text-sec);
+  line-height: 1.45;
+}
+.trn-prot-edit {
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(143, 117, 240, 0.45);
+  background: var(--bg-elev);
+}
+
 /* Mobile Database Cards — Hidden on Desktop (PC uses structured table) */
 .db-mob-cards { display: none; }
 
@@ -2044,6 +2162,7 @@ body[data-auth="signedOut"] .shell {
   input[type="text"],
   input[type="number"],
   input[type="time"],
+  input[type="date"],
   input:not([type]),
   textarea,
   select {
@@ -2247,6 +2366,35 @@ body[data-auth="signedOut"] .shell {
     color: #fff;
   }
   .mob-tab.on svg { opacity: 1; }
+
+  /* Training Module Mobile Cosmic Overrides */
+  .trn-phase-strip {
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(63, 140, 255, 0.16), rgba(163, 92, 255, 0.22));
+    border-color: rgba(163, 92, 255, 0.45);
+    padding: 12px 14px;
+  }
+  .trn-goals-grid,
+  .trn-wk-grid {
+    grid-template-columns: 1fr;
+  }
+  .trn-goal-card,
+  .trn-wk-card,
+  .trn-macro-row,
+  .trn-prot-edit {
+    border-radius: 18px;
+    background: rgba(21, 10, 46, 0.54);
+    border-color: #47309a;
+  }
+  .trn-wk-card.today,
+  .trn-wk-card.on,
+  .trn-macro-row.on {
+    border-color: #a35cff;
+    background: linear-gradient(135deg, rgba(63, 140, 255, 0.16), rgba(163, 92, 255, 0.24));
+  }
+  .trn-ex-row { gap: 10px; }
+  .trn-blk-hd { flex-direction: column; align-items: stretch; gap: 10px; }
+  .trn-blk-hd > .row-nowrap { justify-content: space-between; }
 }
 
 @media (prefers-reduced-motion: reduce) {

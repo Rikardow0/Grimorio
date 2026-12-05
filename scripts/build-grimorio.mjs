@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { build as esbuild } from 'esbuild';
 
 const ROOT = process.cwd();
 const SOURCE_HTML = path.join(
@@ -9,6 +10,9 @@ const SOURCE_HTML = path.join(
 );
 const STYLES_PATH = path.join(ROOT, 'scripts/template/styles.css');
 const APP_JS_PATH = path.join(ROOT, 'scripts/template/app.js');
+const TRAINING_JS_PATH = path.join(ROOT, 'scripts/template/training.js');
+const BRIDGE_SRC = path.join(ROOT, 'src/firebase-bridge.ts');
+const OUT_BRIDGE = path.join(ROOT, 'firebase-bridge.bundle.js');
 const OUT_INDEX = path.join(ROOT, 'index.html');
 const OUT_PUBLIC = path.join(ROOT, 'public/grimorio-refactored.html');
 
@@ -72,8 +76,11 @@ for (const name of seedNames) {
 
 const css = fs.readFileSync(STYLES_PATH, 'utf8');
 const appJs = fs.readFileSync(APP_JS_PATH, 'utf8');
+const trainingJs = fs.readFileSync(TRAINING_JS_PATH, 'utf8');
 
-const finalJs = appJs.replace('/* __SEEDS_PLACEHOLDER__ */', seedsBlock.join('\n'));
+const finalJs = appJs
+  .replace('/* __SEEDS_PLACEHOLDER__ */', seedsBlock.join('\n'))
+  .replace('/* __TRAINING_PLACEHOLDER__ */', trainingJs);
 
 // Syntax-check generated inline JS before emitting HTML
 const tmpJs = path.join(ROOT, '.tmp-grimorio-check.js');
@@ -88,7 +95,7 @@ const BOOK_LOGO_SVG = `<svg class="book-logo" width="18" height="18" viewBox="0 
 
 function renderHtmlDocument(includeFirebaseBridge) {
   const bridgeTag = includeFirebaseBridge
-    ? '\n<script type="module" data-firebase-bridge="1" src="/src/firebase-bridge.ts"></script>'
+    ? '\n<script type="module" data-firebase-bridge="1" src="/src/firebase-bridge.ts" onerror="window.__grimorioLoadFallbackBridge&&window.__grimorioLoadFallbackBridge()"></script>'
     : '';
   return `<!doctype html>
 <html lang="es">
@@ -194,6 +201,19 @@ if (EMOJI_RE.test(htmlWithoutRegex)) {
 
 fs.writeFileSync(OUT_INDEX, html, 'utf8');
 fs.writeFileSync(OUT_PUBLIC, standaloneHtml, 'utf8');
+
+if (fs.existsSync(BRIDGE_SRC)) {
+  await esbuild({
+    entryPoints: [BRIDGE_SRC],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: ['es2020'],
+    minify: true,
+    outfile: OUT_BRIDGE,
+  });
+}
+
 console.log(
   `Built Grimorio HTML successfully: ${OUT_INDEX} (${html.length} bytes), ${OUT_PUBLIC} (${standaloneHtml.length} bytes)`
 );

@@ -214,7 +214,13 @@ export function formatAuthError(err: unknown): string {
     return 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes e intenta de nuevo.';
   }
   if (code === 'auth/unauthorized-domain') {
-    return 'Este dominio aún no está autorizado en Firebase Auth. Agrégalo en Authorized Domains.';
+    const host =
+      typeof window !== 'undefined' && window.location && window.location.hostname
+        ? window.location.hostname
+        : '';
+    return host
+      ? `El dominio "${host}" aún no está autorizado en Firebase Auth. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
+      : 'Este dominio aún no está autorizado en Firebase Auth. Agrégalo en Authorized Domains.';
   }
   if (code === 'auth/network-request-failed') {
     return 'Sin conexión de red para contactar a Google. Verifica tu conexión e inténtalo de nuevo.';

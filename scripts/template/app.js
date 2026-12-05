@@ -89,7 +89,8 @@ const IC={
  users:svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',16),
  logout:svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',16),
  shield:svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',16),
- cloud:svg('<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',16)
+ cloud:svg('<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',16),
+ dumbbell:svg('<path d="M6.5 6.5h2v11h-2z"/><path d="M15.5 6.5h2v11h-2z"/><path d="M3.5 9h3v6h-3z"/><path d="M17.5 9h3v6h-3z"/><line x1="8.5" y1="12" x2="15.5" y2="12"/>',17)
 };
 const BOOK_SVG_LG='<svg class="book-logo" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="bk-left"><path d="M12 6.5C10.1 4.9 7.5 4.4 4 4.8v12.8c3.5-.4 6.1.1 8 1.7"/><line x1="6.6" y1="8.8" x2="9.4" y2="9.3" stroke-width="1.3" opacity="0.7"/><line x1="6.6" y1="12.2" x2="9.4" y2="12.7" stroke-width="1.3" opacity="0.7"/></g><g class="bk-right"><path d="M12 6.5c1.9-1.6 4.5-2.1 8-1.7v12.8c-3.5-.4-6.1.1-8 1.7"/><line x1="14.6" y1="9.3" x2="17.4" y2="8.8" stroke-width="1.3" opacity="0.7"/><line x1="14.6" y1="12.7" x2="17.4" y2="12.2" stroke-width="1.3" opacity="0.7"/></g><path class="bk-page" d="M12 6.5c1.6-1.3 3.7-1.7 6.5-1.5v11.6c-2.8-.2-4.9.2-6.5 1.5z" fill="currentColor" fill-opacity="0.22"/><line class="bk-spine" x1="12" y1="6.5" x2="12" y2="19.3"/></svg>';
 const GOOGLE_SVG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3c-1.07.72-2.45 1.15-4.08 1.15-3.14 0-5.8-2.12-6.75-4.97H1.25v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.25 14.27a7.2 7.2 0 0 1 0-4.54v-3.1H1.25a12 12 0 0 0 0 10.74l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.25 6.63l4 3.1c.95-2.85 3.61-4.97 6.75-4.97z"/></svg>';
@@ -110,6 +111,7 @@ const NAV_CLUSTERS=[
   label:'Operación Diaria',
   items:[
    {id:'hoy',tab:'hoy',mv:'',label:'Registro de hoy',icon:'today'},
+   {id:'trn',tab:'trn',mv:'',label:'Entrenamiento',icon:'dumbbell'},
    {id:'rut',tab:'rut',mv:'',label:'Rutinas y métodos',icon:'rut'},
    {id:'his',tab:'his',mv:'',label:'Historial',icon:'his'}
   ]
@@ -139,7 +141,8 @@ const ui={
  rn:'',rt:'08:00',xo:null,xe:false,td:'',ts:'',tf:'',tl:30,tc:false,to:'',
  datOpen:'',datGrp:'',datSort:{k:'',dir:1},datRow:'',
  vo:null,ve:false,ro:null,re:false,q:'',fg:'',fs:'',ff:'',lim:30,mm:'',
- pk:'',pq:'',pl:'',modal:null,openAcc:{}
+ pk:'',pq:'',pl:'',modal:null,openAcc:{},
+ trv:'hoy',trd:null,trgF:'',trgId:'',trEdDay:null,trEdP:''
 };
 const dirty={core:false,days:{}},alerted={},last={};
 
@@ -151,7 +154,7 @@ const GRP={cursos:'Cursos',curso_filtro:'Cursos',clases:'Cursos',sesiones:'Curso
 
 function ensureSeed(){
  const C=S.core;
- INVD();EXP();
+ INVD();EXP();TRN();
  if(!C.mes||!C.mes.cfg)C.mes=JSON.parse(JSON.stringify(SEED.mes));
  if(!C.gen)C.gen=JSON.parse(JSON.stringify(SEED.gen));
  if(!C.imgs)C.imgs={};
@@ -492,7 +495,7 @@ function syl(w){let n=0,p=0;for(const c of w.toLowerCase()){if(!SV.includes(c)){
 const rima=w=>(w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[aeiou]/g)||[]).slice(-2).join('');
 const hue=s=>'hsl('+(230+[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%75)+' 78% 76%)';
 const cur=()=>S.core.lyr.find(x=>x.id===ui.ly);
-const has=e=>e.bed||e.wake||Object.keys(e.h).some(k=>e.h[k])||Object.keys(e.c).some(k=>e.c[k])||Object.keys(e.r).some(k=>e.r[k])||Object.keys(e.p).length>0||Object.keys(e.l).length>0||(e.lg&&e.lg.length>0)||(e.invs&&e.invs.length>0)||(e.ex&&Object.keys(e.ex).some(L=>e.ex[L].fin||Object.keys(e.ex[L].c).some(i=>e.ex[L].c[i])));
+const has=e=>e.bed||e.wake||Object.keys(e.h).some(k=>e.h[k])||Object.keys(e.c).some(k=>e.c[k])||Object.keys(e.r).some(k=>e.r[k])||Object.keys(e.p).length>0||Object.keys(e.l).length>0||(e.lg&&e.lg.length>0)||(e.invs&&e.invs.length>0)||(e.ex&&Object.keys(e.ex).some(L=>e.ex[L].fin||Object.keys(e.ex[L].c).some(i=>e.ex[L].c[i])))||(e.trn&&((e.trn.note&&e.trn.note.trim())||(e.trn.ck&&Object.keys(e.trn.ck).some(k=>e.trn.ck[k]))));
 
 function setDone(it,nv){
  const o=it.done;nv=Math.max(0,Math.round(nv)||0);if(it.tot&&nv>it.tot)nv=it.tot;if(nv===o)return;
@@ -528,6 +531,7 @@ function renderNav(){
  else if(ak==='dat'&&ui.datOpen)cta=`<button type="button" class="btn" data-a="openModal" data-m="addRow">${IC.plus}<span>Nueva fila</span></button>`;
  else if(ak==='dat')cta=`<button type="button" class="btn" data-a="datEnter">${IC.arrowRight}<span>Entrar a tabla</span></button>`;
  else if(ak==='rut'&&!ui.xo&&!ui.vo&&!ui.ro)cta=`<button type="button" class="btn" data-a="openModal" data-m="addRut">${IC.plus}<span>Nueva rutina</span></button>`;
+ else if(ak==='trn')cta=`<button type="button" class="btn" data-a="openModal" data-m="addTrnGoal">${IC.plus}<span>Nuevo objetivo</span></button>`;
  else if(ak==='lyr')cta=`<button type="button" class="btn" data-a="lnew">${IC.plus}<span>Nueva letra</span></button>`;
  else if(ak==='hoy')cta=`<button type="button" class="btn-s" data-a="openModal" data-m="editHoy">${IC.sliders}<span>Configurar lista</span></button>`;
  $('#topCta').innerHTML=cta;
@@ -536,10 +540,10 @@ function renderNav(){
   const mobItems=[
    {id:'pan',tab:'pan',mv:'pan',label:'Panel',icon:'panel'},
    {id:'hoy',tab:'hoy',mv:'',label:'Hoy',icon:'today'},
-   {id:'dat',tab:'pan',mv:'dat',label:'Datos',icon:'db'},
-   {id:'lib',tab:'lib',mv:'',label:'Biblio',icon:'lib'}
+   {id:'trn',tab:'trn',mv:'',label:'Entreno',icon:'dumbbell'},
+   {id:'dat',tab:'pan',mv:'dat',label:'Datos',icon:'db'}
   ];
-  const inMore=['rut','plan','his','lyr'].includes(ak);
+  const inMore=['lib','rut','plan','his','lyr'].includes(ak);
   mn.innerHTML=`<div class="mob-pill">${mobItems.map(it=>`<button type="button" class="mob-tab${ak===it.id?' on':''}" data-a="nav" data-tab="${it.tab}" data-mv="${it.mv}" aria-current="${ak===it.id?'page':'false'}">${IC[it.icon]}<span>${it.label}</span></button>`).join('')}<button type="button" class="mob-tab${inMore?' on':''}" data-a="sbOpen" aria-label="Más módulos">${IC.menu}<span>Más</span></button></div>`;
  }
 }
@@ -813,11 +817,13 @@ V.his=()=>{
   const pg=Object.values(e.p).filter(x=>x.n).map(x=>(x.n>0?'+':'')+x.n+' '+TYPES[x.k][1]+' de '+x.t);
   const ly=Object.keys(e.l).map(id=>c.lyr.find(x=>x.id===id)).filter(Boolean).map(x=>x.t||'Sin título');
   const exf=Object.keys(e.ex||{}).filter(L=>e.ex[L].fin).map(L=>'Día '+L+' terminado'),exp=Object.keys(e.ex||{}).filter(L=>!e.ex[L].fin&&Object.keys(e.ex[L].c).some(i=>e.ex[L].c[i])).map(L=>'Día '+L+' en curso');
+  const trnDone=e.trn&&e.trn.ck?Object.values(e.trn.ck).filter(Boolean).length:0;
+  const trnList=[];if(trnDone)trnList.push(trnDone+' bloques/ejercicios completados');if(e.trn&&e.trn.note&&e.trn.note.trim())trnList.push('Nota: '+e.trn.note.trim());
   const inv=(e.invs||[]).map(x=>x.m+': '+x.s);
   const lgs=(e.lg||[]).slice().reverse().slice(0,80).map(x=>`<div class="row-nowrap" style="gap:10px;font-size:12px;padding:4px 0;border-top:1px solid var(--border)"><span class="mono mu" style="min-width:44px">${hm(new Date(x.t))}</span><span>${esc(clean(x.s))}</span></div>`).join('');
-  const summary=[h?h.toFixed(1)+' h':'',hd.length?hd.length+' hab':'',rd.length?rd.length+' rut':'',exf.length?exf.length+' ej':'',inv.length?inv.length+' inv':'',pg.length?pg.length+' av':'',ly.length?ly.length+' lyr':'',(e.lg||[]).length?(e.lg||[]).length+' mov':'',e.updatedAt?'guardado '+hm(new Date(e.updatedAt)):''].filter(Boolean).join(' · ')||'Sin actividad';
+  const summary=[h?h.toFixed(1)+' h':'',hd.length?hd.length+' hab':'',rd.length?rd.length+' rut':'',trnDone?trnDone+' entr':'',exf.length?exf.length+' ej':'',inv.length?inv.length+' inv':'',pg.length?pg.length+' av':'',ly.length?ly.length+' lyr':'',(e.lg||[]).length?(e.lg||[]).length+' mov':'',e.updatedAt?'guardado '+hm(new Date(e.updatedAt)):''].filter(Boolean).join(' · ')||'Sin actividad';
   const dtStr=fmt(new Date(q[0],q[1]-1,q[2]),{weekday:'long',day:'numeric',month:'long'});
-  const body=`${h?`<div class="fd-row"><span class="field-lbl">Descanso</span><div class="mono" style="margin-top:4px;font-size:13px">${e.bed} – ${e.wake} (${h.toFixed(1)} h)</div></div>`:''}${row('Hábitos',hd)}${row('Consumos',cs)}${row('Rutinas',rd)}${row('Ejercicio',exf.concat(exp))}${row('Investigaciones',inv)}${row('Avances',pg)}${row('Letras',ly)}${lgs?subAcc('his-lg-'+k,'Registro cronológico',(e.lg||[]).length+' eventos',lgs):''}`;
+  const body=`${h?`<div class="fd-row"><span class="field-lbl">Descanso</span><div class="mono" style="margin-top:4px;font-size:13px">${e.bed} – ${e.wake} (${h.toFixed(1)} h)</div></div>`:''}${row('Hábitos',hd)}${row('Consumos',cs)}${row('Rutinas',rd)}${row('Plan de entrenamiento',trnList)}${row('Ejercicio',exf.concat(exp))}${row('Investigaciones',inv)}${row('Avances',pg)}${row('Letras',ly)}${lgs?subAcc('his-lg-'+k,'Registro cronológico',(e.lg||[]).length+' eventos',lgs):''}`;
   return acc('his-'+k,'',dtStr.charAt(0).toUpperCase()+dtStr.slice(1),summary,body||'<p class="empty">Sin movimientos registrados.</p>');
  }).join('');
  return `<div class="page-hd"><div><h1>Historial</h1><p>Trazabilidad cronológica y volumen de actividad reciente.</p></div></div>
@@ -1561,6 +1567,8 @@ V.pan=()=>{
  <div class="seg">${subSeg}</div>${body}`;
 };
 
+/* __TRAINING_PLACEHOLDER__ */
+
 /* ==================== MODALES (REVELACIÓN PROGRESIVA) ==================== */
 function openModal(type){ui.modal=type;renderModal();$('#modalBg').classList.add('open');const f=$('#modalBox input, #modalBox textarea');if(f)setTimeout(()=>f.focus(),40)}
 function closeModal(){ui.modal=null;ui.pk='';$('#modalBg').classList.remove('open');$('#modalBox').innerHTML=''}
@@ -1717,6 +1725,8 @@ function renderModal(){
     </div>
    </div>
   </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
+ }else if(m==='addTrnGoal'||m==='editTrnGoal'||m==='cfgTrn'){
+  box.innerHTML=renderTrnModal(m,hd);
  }
 }
 
@@ -2010,6 +2020,8 @@ function collectExcelSheets(){
   }));
   sheets.push({name:'BD_'+clean(T.n),headers,rows});
  });
+
+ sheets.push(...collectTrainingExcelSheets());
 
  return sheets;
 }
@@ -2459,6 +2471,9 @@ const I={
  lt(v){const n=cur();if(!n)return;n.t=v;n.u=Date.now();lg('Estudio lírico: renombró composición',1);mark(1,today);const ch=document.querySelector('.sg.on[data-a="lsel"]');if(ch)ch.textContent=v||'Sin título'},
  lb(v){const n=cur();if(!n)return;n.b=v;n.u=Date.now();if(!D(syncToday()).l[n.id])lg('Letra: '+(n.t||'sin título'));D(today).l[n.id]=1;mark(1,today);metrica()}
 };
+Object.assign(A,TRN_A);
+Object.assign(C,TRN_C);
+Object.assign(I,TRN_I);
 
 /* Render, avisos y reloj */
 function render(){
@@ -2544,9 +2559,38 @@ if(mqMob.addEventListener)mqMob.addEventListener('change',syncViewportMode);
 else window.addEventListener('resize',syncViewportMode);
 syncViewportMode();
 
+let fbFallbackTried=false;
+function loadFallbackBridge(){
+ if(bridge||fbFallbackTried)return;
+ fbFallbackTried=true;
+ const s=document.createElement('script');
+ s.type='module';
+ s.src='./firebase-bridge.bundle.js';
+ s.onerror=()=>{
+  if(!bridge&&authSt.status==='loading'){
+   authSt.status='signedOut';
+   authSt.err='No se pudo cargar el módulo de acceso de Google. Verifica tu conexión o recarga la página.';
+   renderAuthGate();
+  }
+ };
+ document.body.appendChild(s);
+}
+window.__grimorioLoadFallbackBridge=loadFallbackBridge;
+
 if(authSt.enabled){
  renderAuthGate();
- if(window.__grimorioBridge)connectFirebaseBridge(window.__grimorioBridge);
+ if(window.__grimorioBridge){
+  connectFirebaseBridge(window.__grimorioBridge);
+ }else{
+  setTimeout(()=>{if(!bridge)loadFallbackBridge()},1600);
+  setTimeout(()=>{
+   if(!bridge&&authSt.status==='loading'){
+    authSt.status='signedOut';
+    authSt.err='El módulo de acceso tardó demasiado en responder. Verifica tu conexión y recarga la página.';
+    renderAuthGate();
+   }
+  },8000);
+ }
  setInterval(()=>{if(authSt.status==='signedIn')tick()},20000);
 }else{
  ensureSeed();D(today);render();setInterval(tick,20000);tick();
