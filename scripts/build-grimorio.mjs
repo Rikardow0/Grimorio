@@ -2,12 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { build as esbuild } from 'esbuild';
+import { createBaseSeedsPayload } from '../src/utils/base-config.ts';
 
 const ROOT = process.cwd();
-const SOURCE_HTML = path.join(
-  ROOT,
-  'public/assets/aistudio/Grimorio_m_stico_Recolector_de_datos_v1_Beta__1__db2de340.html'
-);
 const STYLES_PATH = path.join(ROOT, 'scripts/template/styles.css');
 const APP_JS_PATH = path.join(ROOT, 'scripts/template/app.js');
 const TRAINING_JS_PATH = path.join(ROOT, 'scripts/template/training.js');
@@ -59,16 +56,11 @@ function sanitizeDeep(val) {
   return val;
 }
 
-const raw = fs.readFileSync(SOURCE_HTML, 'utf8');
-const seedNames = ['SEED', 'SEED2', 'SEED3', 'SEED4', 'SEED5'];
+const baseSeeds = createBaseSeedsPayload();
 const seedsBlock = [];
 
-for (const name of seedNames) {
-  const re = new RegExp(`const ${name}=(\\{.*?\\});\\r?\\n`);
-  const m = raw.match(re);
-  if (!m) throw new Error(`Missing ${name} in source HTML`);
-  const parsed = JSON.parse(m[1]);
-  const clean = sanitizeDeep(parsed);
+for (const [name, payload] of Object.entries(baseSeeds)) {
+  const clean = sanitizeDeep(payload);
   const serialized = JSON.stringify(clean);
   if (EMOJI_RE.test(serialized)) {
     throw new Error(`Remaining emoji detected in ${name}`);
@@ -143,6 +135,10 @@ ${css}
     <nav class="sb-nav" id="sbNav"></nav>
     <div class="sb-prof" id="sbProf"></div>
     <div class="sb-foot">
+      <button type="button" class="sb-btn sb-ai" data-a="openAiFill" data-target="auto" data-testid="sb-ai-btn" title="Analizar un archivo Excel o tabla con IA para rellenar campos automáticamente">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4"/><path d="M21 5h-4"/><path d="M5 17v4"/><path d="M7 19H3"/></svg>
+        <span class="sb-foot-lbl">Asistente IA</span>
+      </button>
       <button type="button" class="sb-btn" data-a="exportExcel" title="Descargar toda la información en un libro de Excel (.xlsx)">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="12" y1="10" x2="12" y2="19"/></svg>
         <span class="sb-foot-lbl">Exportar Excel</span>
@@ -210,6 +206,26 @@ const htmlWithoutRegex = html.replace(/\/\[\\u\{1F300\}[^/]+\/gu/g, '');
 if (EMOJI_RE.test(htmlWithoutRegex)) {
   const matches = htmlWithoutRegex.match(EMOJI_RE);
   throw new Error(`Emoji leaked into final HTML: ${[...new Set(matches)].join(', ')}`);
+}
+
+// Privacy check: ensure no personal routine or biometric strings leak into the public base bundle
+const FORBIDDEN_PRIVATE_MARKERS = [
+  '7 Campanas',
+  'Ruta de cicla',
+  'Paradismo de manos',
+  'Parada de manos',
+  'Baby Freeze',
+  'Chair Freeze',
+  'Corta plumas',
+  'Cabeza a manos',
+  'cronopost',
+  '61.25',
+  '76.56',
+];
+for (const marker of FORBIDDEN_PRIVATE_MARKERS) {
+  if (html.includes(marker) || standaloneHtml.includes(marker)) {
+    throw new Error(`Private routine marker leaked into public base bundle: ${marker}`);
+  }
 }
 
 fs.writeFileSync(OUT_FAVICON_ROOT, FAVICON_SVG, 'utf8');

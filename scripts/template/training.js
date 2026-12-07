@@ -2,9 +2,9 @@
 const TRN_DAY_ORDER=[1,2,3,4,5,6,0];
 const TRN_DAY_NAMES={0:'Domingo',1:'Lunes',2:'Martes',3:'Miércoles',4:'Jueves',5:'Viernes',6:'Sábado'};
 const TRN_DAY_SHORT={0:'Dom',1:'Lun',2:'Mar',3:'Mié',4:'Jue',5:'Vie',6:'Sáb'};
-const TRN_GOAL_CATS=['Acrobacia','Fuerza','Flexibilidad','Antropometría','Resistencia','Personal'];
+const TRN_GOAL_CATS=['Fuerza','Técnica','Flexibilidad','Resistencia','Antropometría','Personal'];
 const TRN_GOAL_STS=['En curso','Próximo','Logrado','Pausado'];
-const TRN_NUT_LABELS={doble:'Doble sesión',unica:'Sesión única',descanso:'Descanso total'};
+const TRN_NUT_LABELS={doble:'Sesión intensa',unica:'Sesión moderada',descanso:'Descanso'};
 
 function trnBmi(kg,m){
  const w=parseFloat(kg),h=parseFloat(m);
@@ -33,164 +33,90 @@ function trnPhaseInfo(w){
  const wk=Math.max(1,parseInt(w)||1);
  const legIdx=(wk-1)%4;
  const legCodes=['A','B','C','D'];
- const legNames=['Cuádriceps y Despegue Vertical','Isquiotibiales y Glúteos','Aductores y Estabilidad Unilateral','Gemelos, Tibiales y Pliometría Reactiva'];
+ const legNames=['Bloque A (Base)','Bloque B (Volumen)','Bloque C (Control)','Bloque D (Potencia)'];
  const hsIdx=wk<=4?0:(wk<=8?1:2);
- const hsNames=['Normal (Recta)','Agrupada (Tuck)','En Pike (L invertida)'];
- const acIdx=wk<=2?0:(wk<=6?1:(wk<=10?2:3));
- const acNames=['Mortal normal + 5x1 Flip Flap','Mortal sin agrupe + 5x2 Flip Flaps','Mortal carpado + 5x3 Flip Flaps','Mortal sostenido + 5x4 Flip Flaps'];
- const macroIdx=Math.min(5,Math.floor((wk-1)/2));
+ const hsNames=['Fase 1 · Fundamentos','Fase 2 · Progresión','Fase 3 · Consolidación'];
+ const acIdx=wk<=3?0:(wk<=6?1:(wk<=9?2:3));
+ const acNames=['Adaptación inicial','Construcción de carga','Pico técnico','Evaluación y cierre'];
+ const macroIdx=Math.min(3,Math.floor((wk-1)/3));
  return {wk,legIdx,legCode:legCodes[legIdx],legName:legNames[legIdx],hsIdx,hsName:hsNames[hsIdx],acIdx,acName:acNames[acIdx],macroIdx};
 }
 
 function makeDefaultTrainingCycle(id,name,startDate,endDate){
+ const todayIso=typeof key==='function'?key():'2026-12-01';
  return {
-  id:id||'ciclo-1',
-  name:name||'7 Campanas, Apertura 180° y Progresión Atlética',
-  subtitle:'Protocolo estructurado de 12 semanas con proyección anual de peso corporal',
-  startDate:startDate||'2026-12-03',
-  endDate:endDate||'2027-02-24',
+  id:id||'ciclo-base',
+  name:name||'Plan de Entrenamiento Base (12 Semanas)',
+  subtitle:'Plantilla neutral configurable por objetivos, sesiones semanales y nutrición',
+  startDate:startDate||todayIso,
+  endDate:endDate||'2027-03-01',
   weeks:12,
   manualWeek:0,
   profile:{
-   heightM:1.75,
-   weightKg:61.25,
-   cycleTargetKg:'63.25 – 64.25',
-   annualTargetKg:76.56,
-   maintenanceKcal:2530,
-   surplusKcal:2815,
-   hydration:'2.5 a 3.0 litros diarios con electrolitos en las sesiones nocturnas.',
-   equipment:'Piso, silla o banco firme, pared libre, mesa resistente (o sábana trabada en puerta) y espacio seguro nocturno.',
-   restRule:'Sábado y domingo: descanso total de fuerza y acrobacia.',
-   morningSlot:'Lun–Vie 5:00 a.m. (20–25 min, en casa)',
-   nightSlot:'Lun y Jue 8:00–9:00 p.m. · Flex: 5 min diarios',
-   annualNote:'Partiendo de 61.25 kg (IMC 20.0 para 1.75 m), el objetivo de 76.56 kg (IMC 25.0, +15.31 kg totales) se proyecta al año completo. En las primeras 12 semanas la meta limpia es +2.0 a +3.0 kg (63.25 – 64.25 kg) para proteger la relación fuerza-peso.'
+   heightM:1.70,
+   weightKg:70,
+   cycleTargetKg:'Por definir',
+   annualTargetKg:70,
+   maintenanceKcal:2200,
+   surplusKcal:2200,
+   hydration:'2.0 a 2.5 litros diarios.',
+   equipment:'Configura aquí tu equipo disponible (gimnasio, casa o peso corporal).',
+   restRule:'Define tus días de recuperación y descanso activo.',
+   morningSlot:'Bloque principal (configurable)',
+   nightSlot:'Bloque complementario / movilidad (configurable)',
+   annualNote:'Edita tus datos antropométricos, rutinas y metas desde Configurar plan, o importa tu propia tabla de Excel con el Asistente IA.'
   },
   goals:[
-   {id:'tg1',cat:'Acrobacia',title:'7 Campanas fluidas continuas',dir:'up',base:2,cur:2,target:7,unit:'campanas',horizon:'Sem 12 (24 feb)',status:'En curso',notes:'6 a 8 series con 2–3 min descanso; detener apenas baje la cadera.'},
-   {id:'tg2',cat:'Flexibilidad',title:'Apertura 180° (Middle Split)',dir:'down',base:25,cur:25,target:0,unit:'cm al piso',horizon:'Sem 12',status:'En curso',notes:'L/X/V/D enfoque apertura lateral PNF + rana pasiva 5 min antes de dormir.'},
-   {id:'tg3',cat:'Flexibilidad',title:'Front Split Izq / Der (0 cm)',dir:'down',base:25,cur:25,target:0,unit:'cm al piso',horizon:'Sem 12',status:'En curso',notes:'M/J/S enfoque split frontal con cadera cuadrada + pulsos de pancake.'},
-   {id:'tg4',cat:'Fuerza',title:'Parada de manos activa en Pike',dir:'up',base:0,cur:10,target:30,unit:'seg',horizon:'Sem 9–12',status:'En curso',notes:'4 sem Normal Recta → 4 sem Agrupada Tuck → 4 sem Pike L invertida.'},
-   {id:'tg5',cat:'Fuerza',title:'Baby / Chair Freeze isométrico',dir:'up',base:15,cur:20,target:40,unit:'seg/lado',horizon:'Sem 12',status:'En curso',notes:'Blindaje articular de muñeca, codo y manguito rotador.'},
-   {id:'tg6',cat:'Acrobacia',title:'Flip Flaps continuos + Mortal sostenido',dir:'up',base:1,cur:1,target:4,unit:'flip flaps',horizon:'Sem 11–12',status:'En curso',notes:'25 elementos por sesión enlazando aterrizaje a giro, rollo o freeze.'},
-   {id:'tg7',cat:'Antropometría',title:'Peso corporal cierre ciclo 12 sem',dir:'up',base:61.25,cur:61.25,target:64.0,unit:'kg',horizon:'24 feb 2027',status:'En curso',notes:'Superávit limpio +285 kcal/día (~2,815 kcal promedio) sin perder agilidad.'},
-   {id:'tg8',cat:'Antropometría',title:'Peso corporal meta anual (IMC 25.0)',dir:'up',base:61.25,cur:61.25,target:76.56,unit:'kg',horizon:'Cierre del año',status:'Próximo',notes:'Escalado calórico progresivo por peldaños de peso (66.5 → 71.5 → 76.56 kg).'}
+   {id:'tg1',cat:'Personal',title:'Constancia semanal de sesiones',dir:'up',base:0,cur:0,target:4,unit:'sesiones/sem',horizon:'Ciclo activo',status:'En curso',notes:'Ajusta este objetivo o crea nuevos hitos específicos para tu entrenamiento.'},
+   {id:'tg2',cat:'Fuerza',title:'Objetivo principal del ciclo',dir:'up',base:0,cur:0,target:10,unit:'unidades',horizon:'Sem 12',status:'Próximo',notes:'Personaliza base, unidad, meta y criterio verificable.'}
   ],
   weekPlan:[
-   {d:1,morning:'Calentamiento (4 min) + Parada de Manos (11 min) + Freezes Isométricos (10 min)',night:'Práctica 1: Calentamiento (10 min) + Acrobacia (22 min) + Campanas (28 min)',sleep:'Flexibilidad 180° — Apertura Lateral (5 min)',nutType:'doble',rest:false,mProts:['wu_upper','handstand','freezes'],nProts:['wu_night','acro','campanas'],sProts:['wu_flex','flex_lat']},
-   {d:2,morning:'Calentamiento (4 min) + Hipertrofia Tren Superior para Flare (21 min)',night:'Ciclismo: Ruta de cicla que hay de mi casa a las clases',sleep:'Flexibilidad 180° — Split Frontal (5 min)',nutType:'unica',rest:false,mProts:['wu_upper','hypertrophy'],nProts:['bike'],sProts:['wu_flex','flex_fro']},
-   {d:3,morning:'Calentamiento (4 min) + Piernas Rotativas (13 min) + Core Marcado (8 min)',night:'Ciclismo: Ruta de cicla que hay de mi casa a las clases',sleep:'Flexibilidad 180° — Apertura Lateral (5 min)',nutType:'unica',rest:false,mProts:['wu_legs','legs','core'],nProts:['bike'],sProts:['wu_flex','flex_lat']},
-   {d:4,morning:'Calentamiento (4 min) + Parada de Manos (11 min) + Freezes Isométricos (10 min)',night:'Práctica 2: Calentamiento (10 min) + Acrobacia (22 min) + Campanas (28 min)',sleep:'Flexibilidad 180° — Split Frontal (5 min)',nutType:'doble',rest:false,mProts:['wu_upper','handstand','freezes'],nProts:['wu_night','acro','campanas'],sProts:['wu_flex','flex_fro']},
-   {d:5,morning:'Calentamiento (4 min) + Hipertrofia Tren Superior (15 min · 3 series) + Core Marcado (6 min · ej. 1, 2 y 4)',night:'Paradismo de manos: Desarrollar figuras acrobáticas por 10 minutos como meditación',sleep:'Flexibilidad 180° — Apertura Lateral (5 min)',nutType:'unica',rest:false,mProts:['wu_upper','hypertrophy_fri','core_fri'],nProts:['hs_med'],sProts:['wu_flex','flex_lat']},
-   {d:6,morning:'Descanso total de fuerza y acrobacia',night:'Sin carga de fuerza ni acrobacia',sleep:'Flexibilidad 180° — Split Frontal (5 min)',nutType:'descanso',rest:true,mProts:[],nProts:[],sProts:['wu_flex','flex_fro']},
-   {d:0,morning:'Descanso total de fuerza y acrobacia',night:'Auditoría quincenal (cada 2 domingos en ayunas)',sleep:'Flexibilidad 180° — Apertura Lateral (5 min)',nutType:'descanso',rest:true,mProts:[],nProts:[],sProts:['wu_flex','flex_lat']}
+   {d:1,morning:'Calentamiento general + Bloque principal A (configurable)',night:'Opcional: sesión complementaria',sleep:'Movilidad y estiramiento (10 min)',nutType:'doble',rest:false,mProts:['wu_base','main_a'],nProts:[],sProts:['mob_base']},
+   {d:2,morning:'Sesión complementaria o cardio suave',night:'',sleep:'Movilidad y estiramiento (10 min)',nutType:'unica',rest:false,mProts:['wu_base'],nProts:[],sProts:['mob_base']},
+   {d:3,morning:'Calentamiento general + Bloque principal B (configurable)',night:'',sleep:'Movilidad y estiramiento (10 min)',nutType:'doble',rest:false,mProts:['wu_base','main_b'],nProts:[],sProts:['mob_base']},
+   {d:4,morning:'Recuperación activa o técnica ligera',night:'',sleep:'Movilidad y estiramiento (10 min)',nutType:'unica',rest:false,mProts:['wu_base'],nProts:[],sProts:['mob_base']},
+   {d:5,morning:'Calentamiento general + Bloque principal A (configurable)',night:'',sleep:'Movilidad y estiramiento (10 min)',nutType:'doble',rest:false,mProts:['wu_base','main_a'],nProts:[],sProts:['mob_base']},
+   {d:6,morning:'Descanso activo',night:'',sleep:'Movilidad suave (opcional)',nutType:'descanso',rest:true,mProts:[],nProts:[],sProts:['mob_base']},
+   {d:0,morning:'Descanso total',night:'Revisión y auditoría semanal',sleep:'Movilidad suave (opcional)',nutType:'descanso',rest:true,mProts:[],nProts:[],sProts:['mob_base']}
   ],
   macro:[
-   {id:'mc1',sem:'Sem 1 – 2',dates:'3 – 16 dic',hs:'Normal (Recta): pecho a pared, shrugs y despegues.',acro:'Mortal normal (5 por lado) + 5 x 1 Flip Flap.',camp:'Readaptación tendinosa; 2–3 campanas limpias.',legs:'Sem 1: Cuádriceps. Sem 2: Isquios/Glúteos.'},
-   {id:'mc2',sem:'Sem 3 – 4',dates:'17 – 30 dic',hs:'Normal (Recta): aguantes 45–60 s y equilibrio libre.',acro:'Mortal sin agrupe (5 por lado) + 5 x 2 Flip Flaps Continuos.',camp:'Altura en fase trasera; 3–4 campanas fluidas.',legs:'Sem 3: Aductores. Sem 4: Gemelos/Plio.'},
-   {id:'mc3',sem:'Sem 5 – 6',dates:'31 dic – 13 ene',hs:'Agrupada (Tuck): rodillas al pecho sobre pared.',acro:'Mortal sin agrupe (máxima velocidad) + 5 x 2 Flip Flaps Continuos.',camp:'Reciclaje de energía; 4–5 campanas fluidas.',legs:'Sem 5: Cuádriceps. Sem 6: Isquios/Glúteos.'},
-   {id:'mc4',sem:'Sem 7 – 8',dates:'14 – 27 ene',hs:'Agrupada (Tuck): transiciones recta ↔ tuck.',acro:'Mortal carpado (5 por lado) + 5 x 3 Flip Flaps Continuos.',camp:'Resistencia en flexores; 5–6 campanas fluidas.',legs:'Sem 7: Aductores. Sem 8: Gemelos/Plio.'},
-   {id:'mc5',sem:'Sem 9 – 10',dates:'28 ene – 10 feb',hs:'En Pike (L invertida): piernas rectas a 90° en pared.',acro:'Mortal carpado (máxima altura) + 5 x 3 Flip Flaps Continuos.',camp:'Mantener V bajo fatiga; 6–7 campanas fluidas.',legs:'Sem 9: Cuádriceps. Sem 10: Isquios/Glúteos.'},
-   {id:'mc6',sem:'Sem 11 – 12',dates:'11 – 24 feb',hs:'En Pike (L invertida): aguantes y paso a straddle.',acro:'Mortal sostenido (5 por lado) + 5 x 4 Flip Flaps Continuos.',camp:'Meta: 7 campanas fluidas repetibles.',legs:'Sem 11: Aductores. Sem 12: Gemelos/Plio.'}
+   {id:'mc1',sem:'Sem 1 – 3',dates:'Fase 1',hs:'Adaptación técnica y control postural.',acro:'Volumen introductorio controlado.',camp:'Consolidar asistencia semanal.',legs:'Bloque A / B base.'},
+   {id:'mc2',sem:'Sem 4 – 6',dates:'Fase 2',hs:'Progresión gradual de carga y repeticiones.',acro:'Incremento moderado de densidad.',camp:'Evaluación intermedia de marcas.',legs:'Rotación progresiva.'},
+   {id:'mc3',sem:'Sem 7 – 9',dates:'Fase 3',hs:'Enfoque en intensidad y calidad técnica.',acro:'Ajuste de descansos y precisión.',camp:'Acercamiento a la meta principal.',legs:'Control y estabilidad.'},
+   {id:'mc4',sem:'Sem 10 – 12',dates:'Fase 4',hs:'Consolidación y prueba final del ciclo.',acro:'Descarga estratégica previa al cierre.',camp:'Auditoría final y diseño del siguiente ciclo.',legs:'Mantenimiento y movilidad.'}
   ],
   protocols:[
-   {id:'wu_upper',cat:'Calentamiento',title:'Mañanas Tren Superior, Handstand y Freezes',meta:'Lun, Mar, Jue, Vie · 4 min',zones:'Cápsula de muñeca, tendón distal del bíceps y codos, manguito rotador, escápulas y columna torácica.',items:[
-    {id:'wuu1',n:'Muñecas en cuatro apoyos',rx:'90 s',rest:'—',cue:'15 balanceos adelante/atrás con palmas apoyadas, 10 giros con dedos hacia rodillas, 10 apoyos suaves sobre dorso y 10 flexiones de palma.'},
-    {id:'wuu2',n:'Codos y bíceps',rx:'45 s',rest:'—',cue:'Círculos amplios de antebrazo + 15 s de planche lean suave con codos totalmente bloqueados y bíceps rotados al frente.'},
-    {id:'wuu3',n:'Hombros y escápulas',rx:'60 s',rest:'—',cue:'10 círculos amplios de brazos por sentido + 10 scapular push-ups (sin doblar codos) + 8 rotaciones en Y-T-W de pie.'},
-    {id:'wuu4',n:'Activación central',rx:'45 s',rest:'—',cue:'20 s de plancha hueca (hollow plank) + 10 rotaciones de cadera.'}
+   {id:'wu_base',cat:'Calentamiento',title:'Calentamiento General Articular',meta:'Previo a cada sesión · 5–8 min',zones:'Movilidad articular general y activación progresiva.',items:[
+    {id:'wub1',n:'Movilidad articular general',rx:'3 min',rest:'—',cue:'Círculos controlados de hombros, cadera, muñecas, rodillas y tobillos.'},
+    {id:'wub2',n:'Activación progresiva',rx:'2–3 min',rest:'—',cue:'Eleva temperatura corporal con ejercicios de baja intensidad antes de la carga principal.'}
    ]},
-   {id:'wu_legs',cat:'Calentamiento',title:'Mañana de Piernas y Core',meta:'Miércoles · 4 min',zones:'Tobillos (dorsiflexión), rodillas, flexores de cadera, aductores, isquiotibiales y zona lumbar.',items:[
-    {id:'wul1',n:'Tobillos y rodillas',rx:'60 s',rest:'—',cue:'12 empujes de rodilla sobre la punta del pie por lado + 10 círculos lentos de rodillas.'},
-    {id:'wul2',n:'Cadera y aductores',rx:'90 s',rest:'—',cue:'10 balanceos de pierna adelante/atrás y 10 laterales por lado + 8 sentadillas Cossack suaves alternadas.'},
-    {id:'wul3',n:'Activación posterior y core',rx:'90 s',rest:'—',cue:'12 puentes de glúteo bilaterales + 10 dead bugs lentos + 10 sentadillas al aire controladas.'}
+   {id:'main_a',cat:'Fuerza y Técnica',title:'Bloque Principal A (Editable)',meta:'Lunes y Viernes · Configurable',zones:'Personaliza aquí tus ejercicios, series y descansos o impórtalos desde Excel con IA.',items:[
+    {id:'ma1',n:'Ejercicio principal 1',rx:'3–4 x 8–12 reps',rest:'60–90 s',cue:'Edita este bloque o agrega tus propios ejercicios.'},
+    {id:'ma2',n:'Ejercicio principal 2',rx:'3 x 10–12 reps',rest:'60 s',cue:'Control técnico en todo el rango de movimiento.'}
    ]},
-   {id:'wu_night',cat:'Calentamiento',title:'Noche Reactiva — Acrobacia y Campanas',meta:'Lunes y Jueves · 8:00 a 8:10 p.m. · 10 min',zones:'Complejo tobillo–tendón de Aquiles, rodillas, cadera en apertura dinámica, lumbar, muñecas y hombros.',items:[
-    {id:'wun1',n:'Pulso y temperatura',rx:'2 min',rest:'—',cue:'Trote suave en el sitio o saltos de cuerda imaginaria hasta romper ligero sudor.'},
-    {id:'wun2',n:'Articulaciones y muñecas',rx:'3 min',rest:'—',cue:'Secuencia de muñecas y escápulas + rotaciones amplias de cuello, torso y cadera.'},
-    {id:'wun3',n:'Movilidad balística controlada',rx:'2 min',rest:'—',cue:'12 patadas frontales y 12 laterales por pierna subiendo altura progresivamente + 10 aperturas dinámicas en straddle.'},
-    {id:'wun4',n:'Activación reactiva',rx:'3 min',rest:'—',cue:'2 x 10 saltos pogo rápidos (contacto mínimo) + 2 x 5 sentadillas con salto + 4 rollos fluidos + 2 x 8 compresiones en V.'}
+   {id:'main_b',cat:'Fuerza y Técnica',title:'Bloque Principal B (Editable)',meta:'Miércoles · Configurable',zones:'Personaliza aquí tu segundo bloque de trabajo.',items:[
+    {id:'mb1',n:'Ejercicio complementario 1',rx:'3–4 x 8–12 reps',rest:'60–90 s',cue:'Mantén registro de carga o tiempo.'},
+    {id:'mb2',n:'Trabajo de zona media / estabilidad',rx:'3 x 30–45 s',rest:'45 s',cue:'Respiración estable y alineación controlada.'}
    ]},
-   {id:'wu_flex',cat:'Calentamiento',title:'Preparación Previa — Flexibilidad Nocturna',meta:'Todos los días · 30–45 s',zones:'Aductores, isquiotibiales y flexores de cadera.',items:[
-    {id:'wuf1',n:'Activación previa de apertura',rx:'30–45 s',rest:'—',cue:'10 sentadillas lentas profundas, 10 círculos amplios de cadera y 10 balanceos suaves de pierna antes de iniciar los 5 min.'}
-   ]},
-   {id:'hypertrophy',cat:'Flare y Fuerza',title:'Hipertrofia Funcional de Tren Superior para Flare',meta:'Martes 21 min (4 series) · Viernes 15 min (3 series) · 5:00 a.m.',zones:'Superseries antagónicas (A1 con A2, B1 con B2) a 1–2 reps del fallo técnico.',items:[
-    {id:'hy1',n:'A1 · Pike Push-ups elevados en silla',rx:'4 x 6–10 reps (Vie: 3)',rest:'60 s (a A2)',cue:'Pies en silla, cadera vertical sobre manos. Bajada 3 s, pausa 1 s sin apoyar cabeza, empuje explosivo. Al dominar 10 reps, eleva 1 pierna.'},
-    {id:'hy2',n:'A2 · Remos invertidos (mesa o sábana en puerta)',rx:'4 x 8–12 reps (Vie: 3)',rest:'75 s (a A1)',cue:'Cuerpo recto en tabla, pecho toca el borde, pausa 1 s retrayendo escápulas. Construye espalda alta/bíceps y protege hombros.'},
-    {id:'hy3',n:'B1 · Flexiones Pseudo Planche con silla',rx:'4 x 8–12 reps (Vie: 3)',rest:'60 s (a B2)',cue:'Manos rotadas 45° hacia afuera, hombros proyectados muy delante de muñecas, codos pegados al torso.'},
-    {id:'hy4',n:'B2 · Fondos lentos en silla + Compresión Straddle',rx:'3 x 10–12 + 12 V',rest:'75 s (a B1)',cue:'Fondos bajando en 3 s con bloqueo arriba; al terminar, siéntate en V máxima y despega ambas piernas estiradas del suelo.'},
-    {id:'hy5',n:'C · Planche Lean isométrico (Solo Martes)',rx:'3 x 20–30 s',rest:'45 s',cue:'Codos 100% bloqueados, bíceps rotados al frente; inclinación controlada generando tensión firme en muñecas y tendón del bíceps.'}
-   ]},
-   {id:'handstand',cat:'Parada de Manos',title:'Parada de Manos Progresiva (4 semanas por variante)',meta:'Lunes y Jueves · 5:00 a.m. · 11 min',zones:'Progresión por bloque de 4 semanas del macrociclo.',items:[
-    {id:'hs1',n:'Sem 1–4 · Parada de Manos Normal (Recta)',rx:'4 x 35–45 s + 3 x 6',rest:'60 s',cue:'Pecho a pared cerrando cada serie con 8–10 Handstand Shrugs sin doblar codos + 3 x 6 despegues suaves con yemas (Toe Pulls) buscando 5–10 s libres.'},
-    {id:'hs2',n:'Sem 5–8 · Parada de Manos Agrupada (Tuck)',rx:'4 x 25–35 s + 3 x 5–6',rest:'60 s',cue:'Tuck contra pared (espalda a 20 cm) manteniendo cadera vertical sobre hombros + 3 x 5–6 transiciones lentas Recta ↔ Tuck + 3 x 5 saltos controlados a Tuck libre.'},
-    {id:'hs3',n:'Sem 9–12 · Parada de Manos en Pike (L invertida)',rx:'4 x 20–30 s + 3 x 4–5',rest:'75 s',cue:'Pike en pared o libre con piernas estiradas a 90° + 3 x 4–5 negativas lentas (4–5 s) + 3 x 5 transiciones Pike ↔ Straddle Handstand.'}
-   ]},
-   {id:'freezes',cat:'Flare y Fuerza',title:'Freezes Isométricos y Blindaje Articular',meta:'Lunes y Jueves · 5:00 a.m. · 10 min',zones:'Muñeca, codo, tríceps y manguito rotador.',items:[
-    {id:'fr1',n:'Baby Freeze isométrico',rx:'3 x 25–35 s/lado',rest:'45 s',cue:'Mano abierta en garra, codo clavado en costado, cabeza libre y piernas en V amplia.'},
-    {id:'fr2',n:'Chair Freeze isométrico',rx:'3 x 20–30 s/lado',rest:'60 s',cue:'Apoyo alto sobre tríceps/costilla lateral para blindar muñeca, codo y manguito rotador.'},
-    {id:'fr3',n:'Pike Freeze + Sellado de muñecas',rx:'2 x 20–25 s + 2 x 10',rest:'45 s',cue:'Apoyo con codos bloqueados + 2 x 10 transiciones controladas de dorso a puño.'}
-   ]},
-   {id:'acro',cat:'Acrobacia',title:'Pre-Entreno Acrobático de Velocidad y Fluidez',meta:'Lunes y Jueves · 8:10 a 8:32 p.m. · 25 elementos',zones:'Regla de fluidez: ningún aterrizaje termina congelado; enlaza con step-out a giro, rollo o freeze bajo.',items:[
-    {id:'ac1',n:'Sem 1–2 · Mortal normal (4 ejes) + 5 x 1 Flip Flap',rx:'20 reps + 5 bloques',rest:'45–60 s',cue:'5 adelante, 5 sideflip izq, 5 sideflip der, 5 atrás + 5 x 1 Flip Flap explosivo. Velocidad al 80–85% para readaptar tobillos y muñecas.'},
-    {id:'ac2',n:'Sem 3–6 · Mortal sin agrupe (4 ejes) + 5 x 2 Flip Flaps',rx:'20 reps + 5 bloques',rest:'45–60 s',cue:'Bloqueo vertical fuerte y rotación desde cadera/hombros sin recoger rodillas + 5 x 2 Flip Flaps seguidos sin pausa.'},
-    {id:'ac3',n:'Sem 7–10 · Mortal carpado (4 ejes) + 5 x 3 Flip Flaps',rx:'20 reps + 5 bloques',rest:'45–60 s',cue:'Cierre del torso sobre piernas 100% extendidas en el ápice y apertura rápida + 5 x 3 Flip Flaps acelerando el 3.°.'},
-    {id:'ac4',n:'Sem 11–12 · Mortal sostenido (4 ejes) + 5 x 4 Flip Flaps',rx:'20 reps + 5 bloques',rest:'45–60 s',cue:'Máxima altura, control visual en el ápice y enlace directo a breaking + 5 x 4 Flip Flaps con salida fluida.'}
-   ]},
-   {id:'campanas',cat:'Acrobacia',title:'Bloque Técnico Nocturno de Campanas',meta:'Lunes y Jueves · 8:32 a 9:00 p.m. · 28 min',zones:'Empuje largo, cadera alta y V abierta.',items:[
-    {id:'ca1',n:'Barrido frontal a Straddle Handstand',rx:'4 x 3–4 reps',rest:'90 s',cue:'Proyecta cadera adelante y arriba, patea seco al techo con la pierna trasera y busca frenar arriba en V abierta.'},
-    {id:'ca2',n:'Medias campanas de empuje largo',rx:'3 x 3 reps',rest:'90 s',cue:'Empujar largo con la mano de apoyo, aterrizar rápido la mano libre con base estrecha debajo de hombros.'},
-    {id:'ca3',n:'Series de Campanas de Alta Calidad',rx:'6–8 series',rest:'2–3 min',cue:'Sem 1–4: 2–4 vueltas altas; Sem 5–8: 4–6 vueltas sin cerrar V; Sem 9–12: 6–7+ vueltas fluidas deteniendo apenas baje la cadera.'}
-   ]},
-   {id:'core',cat:'Core y Piernas',title:'Rutina para Marcar el Core',meta:'Miércoles 8 min (todos) · Viernes 6 min (ej. 1, 2 y 4)',zones:'Recto abdominal, oblicuos, core profundo y flexores.',items:[
-    {id:'co1',n:'1. Dragon Flag Negativas',rx:'3 x 6–8 reps',rest:'45 s',cue:'Recto abdominal: sujeto a silla/cama firme, baja el cuerpo totalmente recto en 4 s sin arquear la lumbar.'},
-    {id:'co2',n:'2. V-Ups explosivos',rx:'3 x 12–15 reps',rest:'35 s',cue:'Abdomen completo + flexores: sube torso y piernas estiradas a tocar puntas con velocidad; baja sin apoyar talones.'},
-    {id:'co3',n:'3. Limpiaparabrisas en piso',rx:'3 x 12–16 totales',rest:'35 s',cue:'Oblicuos: brazos en cruz y piernas verticales rectas; baja a cada costado sin despegar el hombro opuesto.'},
-    {id:'co4',n:'4. Hollow Body Rocks',rx:'3 x 35–45 s',rest:'35 s',cue:'Core profundo: zona lumbar 100% pegada al piso, escápulas despegadas y balanceo continuo controlado.'},
-    {id:'co5',n:'5. Compresión Straddle',rx:'2 x 15 pulsos + 15 s',rest:'30 s',cue:'Abdomen bajo y flexores: sentado en V máxima, despega talones del suelo con máxima contracción.'}
-   ]},
-   {id:'legs',cat:'Core y Piernas',title:'Piernas Rotativas por Semana (Ciclo 4 Semanas)',meta:'Miércoles · 5:00 a.m. · 13 min',zones:'Volumen proporcional, protección en aterrizajes y potencia de despegue.',items:[
-    {id:'lg1',n:'Semana A (Sem 1, 5, 9) — Cuádriceps y Despegue Vertical',rx:'4x10–12 + 3x12–15 + 3x6',rest:'40–45 s',cue:'Sentadilla Búlgara con empeine en silla (bajada 3 s) + Sentadilla Sissy asistida o talones elevados + Saltos desde sentadilla profunda con pausa 2 s abajo.'},
-    {id:'lg2',n:'Semana B (Sem 2, 6, 10) — Isquiotibiales y Glúteos',rx:'4x12–15 + 3x10–12 + 3x12',rest:'40–45 s',cue:'Puente de glúteo a una pierna en silla (pausa 2 s arriba) + Deslizamientos de isquios en piso con medias/toalla (3–4 s bajada) + Peso muerto rumano unilateral.'},
-    {id:'lg3',n:'Semana C (Sem 3, 7, 11) — Aductores y Estabilidad Unilateral',rx:'4x10 + 3x25–35 s + 3x6–8',rest:'40–45 s',cue:'Sentadilla Cossack profunda + Plancha lateral Copenhague con pie superior en silla (blinda ingle para 180°) + Pistol Squats a silla o libres.'},
-    {id:'lg4',n:'Semana D (Sem 4, 8, 12) — Gemelos, Tibiales y Pliometría Reactiva',rx:'4x15–20 + 3x20–25 + 3x(4+8)',rest:'30–60 s',cue:'Elevación de talones unilateral en escalón (2 s abajo/arriba) + Elevaciones de tibial contra pared (previene periostitis) + Drop Jumps desde silla baja + Pogo Jumps.'}
-   ]},
-   {id:'flex_lat',cat:'Flexibilidad 180°',title:'Apertura Lateral — Middle Split + Pancake',meta:'Lunes, Miércoles, Viernes y Domingo · 5 min antes de dormir',zones:'Inhala en 4 s, exhala lento en 6–8 s. Detén si hay dolor agudo en cara interna de rodilla o pinchazo en ingle.',items:[
-    {id:'fl1',n:'Min 0:00–1:30 · Pancake PNF',rx:'2 ciclos',rest:'—',cue:'Contrae presionando talones al suelo 10 s → exhala y baja 35 s.'},
-    {id:'fl2',n:'Min 1:30–4:00 · Middle Split PNF',rx:'3 ciclos',rest:'—',cue:'Pelvis inclinada adelante, contrae juntando piernas al 60% por 10 s → exhala y desliza 40 s.'},
-    {id:'fl3',n:'Min 4:00–5:00 · Postura de rana pasiva',rx:'60 s',rest:'—',cue:'Respiración profunda y relajación sostenida de aductores.'}
-   ]},
-   {id:'flex_fro',cat:'Flexibilidad 180°',title:'Split Frontal y Control Activo',meta:'Martes, Jueves y Sábado · 5 min antes de dormir',zones:'Cadera cuadrada y respiración lenta (4 s inhalar / 6–8 s exhalar).',items:[
-    {id:'ff1',n:'Min 0:00–2:00 · Split Frontal Izquierdo PNF',rx:'2 ciclos',rest:'—',cue:'Cadera cuadrada, 10 s contracción + 50 s relajación por ciclo.'},
-    {id:'ff2',n:'Min 2:00–4:00 · Split Frontal Derecho PNF',rx:'2 ciclos',rest:'—',cue:'Cadera cuadrada, 10 s contracción + 50 s relajación por ciclo.'},
-    {id:'ff3',n:'Min 4:00–5:00 · Pulsos activos de pancake',rx:'15 pulsos + 20 s',rest:'—',cue:'15 pulsos activos en compresión + 20 s de sostén relajado.'}
-   ]},
-   {id:'bike',cat:'Complemento Nocturno',title:'Ciclismo — Ruta Casa ↔ Clases',meta:'Martes y Miércoles · Noche',zones:'Cardio aeróbico de recuperación activa y resistencia.',items:[
-    {id:'bk1',n:'Ruta de cicla casa ↔ clases',rx:'Ida y vuelta',rest:'—',cue:'Mantener cadencia constante sin vaciar el glucógeno para la mañana siguiente.'}
-   ]},
-   {id:'hs_med',cat:'Complemento Nocturno',title:'Paradismo de Manos — Meditación Creativa',meta:'Viernes · Noche · 10 min',zones:'Control fino, fluidez y expresión acrobática.',items:[
-    {id:'hm1',n:'Figuras acrobáticas en parada de manos',rx:'10 min continuos',rest:'Libre',cue:'Desarrollar figuras acrobáticas con calma y foco mental como cierre creativo de la semana.'}
+   {id:'mob_base',cat:'Movilidad',title:'Movilidad y Enfriamiento',meta:'Diario · 5–10 min',zones:'Respiración lenta y descarga muscular.',items:[
+    {id:'mo1',n:'Estiramiento dinámico y estático suave',rx:'5–10 min',rest:'—',cue:'Mantén respiración controlada sin forzar rangos dolorosos.'}
    ]}
   ],
   nutritionDays:[
-   {id:'nd1',type:'doble',label:'Doble Sesión (Lun y Jue)',sub:'5:00 a.m. + 8:00–9:00 p.m.',kcal:2950,p:135,c:435,g:75,strat:'Pre-entreno sólido 5:30 p.m. + cena ligera proteica 9:15 p.m.'},
-   {id:'nd2',type:'unica',label:'Sesión Única (Mar, Mié, Vie)',sub:'5:00 a.m.',kcal:2800,p:135,c:400,g:73,strat:'Desayuno completo post-entreno + cena fuerte en proteína.'},
-   {id:'nd3',type:'descanso',label:'Descanso Total (Sáb y Dom)',sub:'Solo 5 min flex',kcal:2700,p:135,c:375,g:73,strat:'Mantiene proteína alta para síntesis muscular y tendinosa.'}
+   {id:'nd1',type:'doble',label:'Día de entrenamiento intenso',sub:'Sesión principal',kcal:2400,p:130,c:300,g:70,strat:'Ajusta calorías y macronutrientes según tu objetivo personal.'},
+   {id:'nd2',type:'unica',label:'Día de entrenamiento moderado',sub:'Sesión ligera',kcal:2200,p:130,c:255,g:70,strat:'Prioriza proteína suficiente e hidratación constante.'},
+   {id:'nd3',type:'descanso',label:'Día de descanso',sub:'Recuperación',kcal:2000,p:125,c:215,g:68,strat:'Enfoque en recuperación y descanso nocturno.'}
   ],
   calorieLadder:[
-   {id:'cl1',kg:61.25,tag:'Inicio',kcal:2815,p:135,c:405,g:73,fase:'Superávit Fase 1'},
-   {id:'cl2',kg:66.50,tag:'Peldaño 2',kcal:2950,p:142,c:420,g:78,fase:'Superávit Fase 2'},
-   {id:'cl3',kg:71.50,tag:'Peldaño 3',kcal:3100,p:152,c:440,g:82,fase:'Superávit Fase 3'},
-   {id:'cl4',kg:76.56,tag:'Meta Anual',kcal:2840,p:155,c:375,g:80,fase:'Consolidación / Mantenimiento'}
+   {id:'cl1',kg:70.0,tag:'Base',kcal:2200,p:130,c:255,g:70,fase:'Fase base'},
+   {id:'cl2',kg:70.0,tag:'Ajuste 1',kcal:2300,p:135,c:270,g:72,fase:'Fase intermedia'},
+   {id:'cl3',kg:70.0,tag:'Meta',kcal:2200,p:135,c:250,g:70,fase:'Mantenimiento'}
   ],
   audit:[
-   {id:'au1',ind:'Campanas fluidas continuas (#)',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'7+ fluidas'},
-   {id:'au2',ind:'Middle Split (cm al piso)',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'0 cm (180°)'},
-   {id:'au3',ind:'Front Split Izq / Der (cm)',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'0 / 0 cm'},
-   {id:'au4',ind:'Parada de manos activa (seg)',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'30 s+ Pike'},
-   {id:'au5',ind:'Baby / Chair Freeze (seg)',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'35–40 s'},
-   {id:'au6',ind:'Acrobacia + # Flip Flaps',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'Sost. + 4'},
-   {id:'au7',ind:'Peso corporal ayunas (kg)',base:'61.25',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'63.5–64.3'},
-   {id:'au8',ind:'Hombro / Brazo / Muslo / Cintura',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'Subir H/B/M · C estable'}
+   {id:'au1',ind:'Sesiones completadas / semana',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'4+'},
+   {id:'au2',ind:'Indicador técnico principal',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'Por definir'},
+   {id:'au3',ind:'Movilidad / flexibilidad',base:'',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'Progresivo'},
+   {id:'au4',ind:'Peso corporal (kg)',base:'70',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'Por definir'}
   ]
  };
 }
@@ -337,18 +263,18 @@ function renderTrnHoy(cy,wk,ph){
 
  const noteCard=`<section class="card">
   <div class="card-hd" style="margin-bottom:8px"><h2>Bitácora técnica de hoy</h2><span class="mono mu" style="font-size:11px">${today}</span></div>
-  <textarea class="sm" data-i="trnNote" placeholder="Sensaciones de muñecas, campanas máximas logradas, altura en mortales o notas de recuperación…">${esc(log.note||'')}</textarea>
+  <textarea class="sm" data-i="trnNote" placeholder="Sensaciones de energía, calidad técnica, marcas logradas o notas de recuperación…">${esc(log.note||'')}</textarea>
  </section>`;
 
  return `<div class="seg">${dayBtns}</div>
  <div class="trn-phase-strip">
   <span><b>Semana ${wk}/${cy.weeks}</b></span>
   <span class="meta-sep">·</span>
-  <span>Parada de manos: <b>${esc(ph.hsName)}</b></span>
+  <span>Fase: <b>${esc(ph.hsName)}</b></span>
   <span class="meta-sep">·</span>
-  <span>Piernas: <b>Sem ${ph.legCode} (${esc(ph.legName)})</b></span>
+  <span>Rotación: <b>Sem ${ph.legCode} (${esc(ph.legName)})</b></span>
   <span class="meta-sep">·</span>
-  <span>Acrobacia: <b>${esc(ph.acName)}</b></span>
+  <span>Enfoque: <b>${esc(ph.acName)}</b></span>
  </div>
  ${!isTodayDay?`<p class="mu" style="font-size:12px;margin:-4px 0 12px">Previsualizando ${TRN_DAY_NAMES[dayIdx]}. Los checks marcados se guardan en el registro de hoy (${today}).</p>`:''}
  ${blockCards}
@@ -449,10 +375,10 @@ function renderTrnObjetivos(cy,wk,ph){
     ${cy.macro.length>1?`<button type="button" class="ib" data-a="trnMacDel" data-id="${esc(m.id)}" aria-label="Quitar bloque">${IC.x}</button>`:''}
    </div>
    <div class="grid-2">
-    <label class="field" style="margin:0"><span class="field-lbl">Parada de Manos</span><textarea class="sm" data-i="trnMac" data-id="${esc(m.id)}" data-f="hs">${esc(clean(m.hs))}</textarea></label>
-    <label class="field" style="margin:0"><span class="field-lbl">Pre-Entreno Acrobático</span><textarea class="sm" data-i="trnMac" data-id="${esc(m.id)}" data-f="acro">${esc(clean(m.acro))}</textarea></label>
-    <label class="field" style="margin:0"><span class="field-lbl">Meta de Campanas</span><textarea class="sm" data-i="trnMac" data-id="${esc(m.id)}" data-f="camp">${esc(clean(m.camp))}</textarea></label>
-    <label class="field" style="margin:0"><span class="field-lbl">Piernas (Ciclo 4 sem)</span><textarea class="sm" data-i="trnMac" data-id="${esc(m.id)}" data-f="legs">${esc(clean(m.legs))}</textarea></label>
+    <label class="field" style="margin:0"><span class="field-lbl">Técnica principal</span><textarea class="sm" data-i="trnMac" data-id="${esc(m.id)}" data-f="hs">${esc(clean(m.hs))}</textarea></label>
+    <label class="field" style="margin:0"><span class="field-lbl">Bloque complementario</span><textarea class="sm" data-i="trnMac" data-id="${esc(m.id)}" data-f="acro">${esc(clean(m.acro))}</textarea></label>
+    <label class="field" style="margin:0"><span class="field-lbl">Meta del periodo</span><textarea class="sm" data-i="trnMac" data-id="${esc(m.id)}" data-f="camp">${esc(clean(m.camp))}</textarea></label>
+    <label class="field" style="margin:0"><span class="field-lbl">Rotación semanal</span><textarea class="sm" data-i="trnMac" data-id="${esc(m.id)}" data-f="legs">${esc(clean(m.legs))}</textarea></label>
    </div>
   </div>`).join('')}
  </div>
@@ -700,11 +626,12 @@ V.trn=()=>{
     <option value="0"${!cy.manualWeek?' selected':''}>Auto (S${trnAutoWeek(cy.startDate,today,cy.weeks)})</option>
     ${wkOpts}
    </select>
+   <button type="button" class="btn-s" data-a="openAiFill" data-target="entrenamiento">${IC.spark}<span>Rellenar con IA</span></button>
    <button type="button" class="btn-s" data-a="openModal" data-m="cfgTrn">${IC.sliders}<span>Configurar plan</span></button>
   </div>
  </div>
  <div class="kpi-strip">
-  <div class="kpi"><span class="kpi-lbl">Ciclo activo</span><span class="kpi-val">Sem ${wk}/${cy.weeks}</span><span class="kpi-sub">${esc(ph.hsName)} · Piernas ${ph.legCode}</span></div>
+  <div class="kpi"><span class="kpi-lbl">Ciclo activo</span><span class="kpi-val">Sem ${wk}/${cy.weeks}</span><span class="kpi-sub">${esc(ph.hsName)} · Bloque ${ph.legCode}</span></div>
   <div class="kpi"><span class="kpi-lbl">${isTodayDay?'Ejecución de hoy':'Sesión '+TRN_DAY_NAMES[activeDayIdx]}</span><span class="kpi-val">${st.done}/${st.total}</span><span class="kpi-sub">${st.pct}% · ${activeNut?activeNut.kcal+' kcal':''}</span></div>
   <div class="kpi"><span class="kpi-lbl">Peso e IMC</span><span class="kpi-val">${cy.profile.weightKg} kg</span><span class="kpi-sub">IMC ${curBmi.toFixed(1)} → ${cy.profile.annualTargetKg} kg (${tgtBmi.toFixed(1)})</span></div>
  </div>
@@ -718,7 +645,7 @@ function renderTrnModal(m,hd){
   const g=m==='editTrnGoal'?cy.goals.find(x=>x.id===ui.trgId):null;
   const title=g?'Editar objetivo':'Nuevo objetivo de entrenamiento';
   return `${hd(title)}<div class="modal-bd">
-   <label class="field"><span class="field-lbl">Nombre del objetivo</span><input id="tgTitle" value="${esc(g?clean(g.title):'')}" placeholder="Ej. 10 campanas limpias, Full Planche, 70 kg"></label>
+   <label class="field"><span class="field-lbl">Nombre del objetivo</span><input id="tgTitle" value="${esc(g?clean(g.title):'')}" placeholder="Ej. 15 dominadas estrictas, 5 km en 22 min, movilidad"></label>
    <div class="grid-2">
     <label class="field"><span class="field-lbl">Categoría</span><select id="tgCat">${TRN_GOAL_CATS.map(c=>`<option value="${c}"${g&&g.cat===c?' selected':''}>${c}</option>`).join('')}</select></label>
     <label class="field"><span class="field-lbl">Dirección de progreso</span><select id="tgDir"><option value="up"${!g||g.dir==='up'?' selected':''}>Subir marca (ej. 2 → 7)</option><option value="down"${g&&g.dir==='down'?' selected':''}>Reducir distancia/tiempo (ej. 25 → 0 cm)</option></select></label>
@@ -766,9 +693,9 @@ function renderTrnModal(m,hd){
    </div>
    <div class="fx-builder">
     <div class="field-lbl" style="margin-bottom:8px">Crear próximo ciclo de objetivos</div>
-    <label class="field" style="margin-bottom:8px"><span class="field-lbl">Nombre del próximo ciclo</span><input id="ncName" placeholder="Ej. Ciclo 2 · 10 Campanas, Airflare y 70 kg"></label>
+    <label class="field" style="margin-bottom:8px"><span class="field-lbl">Nombre del próximo ciclo</span><input id="ncName" placeholder="Ej. Ciclo 2 · Fuerza, Resistencia y Movilidad"></label>
     <div class="grid-2" style="margin-bottom:8px">
-     <input id="ncStart" type="date" value="${esc(cy.endDate||'2027-02-25')}" aria-label="Fecha inicio próximo ciclo">
+     <input id="ncStart" type="date" value="${esc(cy.endDate||'2027-03-02')}" aria-label="Fecha inicio próximo ciclo">
      <input id="ncWeeks" type="number" min="4" max="52" value="12" placeholder="Semanas" aria-label="Duración en semanas">
     </div>
     <button type="button" class="btn" data-a="trnCycleAdd" style="width:100%">${IC.plus}<span>Crear y activar próximo ciclo</span></button>
@@ -793,12 +720,12 @@ function collectTrainingExcelSheets(){
  });
  sheets.push({
   name:'Entrenamiento_Semana',
-  headers:['Día','Mañana (5:00 a.m.)','Noche (8:00–9:00 p.m.)','Antes de dormir','Perfil calórico'],
+  headers:['Día','Bloque mañana','Bloque noche','Movilidad / cierre','Perfil calórico'],
   rows:TRN_DAY_ORDER.map(d=>{const wp=cy.weekPlan.find(x=>x.d===d)||{};return [TRN_DAY_NAMES[d],clean(wp.morning),clean(wp.night),clean(wp.sleep),TRN_NUT_LABELS[wp.nutType]||'']})
  });
  sheets.push({
   name:'Entrenamiento_Macrociclo',
-  headers:['Semanas','Fechas','Parada de Manos','Pre-Entreno Acrobático','Meta de Campanas','Piernas (Ciclo 4 sem)'],
+  headers:['Semanas','Fechas','Técnica principal','Bloque complementario','Meta del periodo','Rotación semanal'],
   rows:cy.macro.map(m=>[clean(m.sem),clean(m.dates),clean(m.hs),clean(m.acro),clean(m.camp),clean(m.legs)])
  });
  sheets.push({

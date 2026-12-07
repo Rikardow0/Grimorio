@@ -2557,6 +2557,144 @@ body[data-auth="signedOut"] .shell {
   .trn-ex-row { gap: 10px; }
   .trn-blk-hd { flex-direction: column; align-items: stretch; gap: 10px; }
   .trn-blk-hd > .row-nowrap { justify-content: space-between; }
+  .ai-drop { border-radius: 16px; flex-direction: column; align-items: stretch; gap: 10px; }
+  .ai-drop > .btn-s { align-self: flex-start; }
+  .ai-drop-txt strong { white-space: normal; }
+  #aiRawText { min-height: 82px; }
+  .ai-sec-card { border-radius: 16px; background: rgba(21, 10, 46, 0.54); border-color: #47309a; }
+}
+
+/* AI Assistant (Excel Auto-Fill) */
+.sb-btn.sb-ai {
+  color: var(--accent-hi);
+  background: var(--accent-soft);
+  border: 1px solid rgba(158, 135, 255, 0.24);
+}
+.sb-btn.sb-ai:hover {
+  background: rgba(124, 92, 255, 0.22);
+  border-color: rgba(158, 135, 255, 0.44);
+  color: var(--text);
+}
+.ai-drop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed var(--border-hi);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: border-color 160ms var(--ease), background 160ms var(--ease);
+}
+.ai-drop:hover {
+  border-color: var(--accent-hi);
+  background: rgba(124, 92, 255, 0.08);
+}
+.ai-drop input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ai-drop-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ai-drop-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ai-drop-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ai-drop-txt strong {
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-drop-txt span {
+  font-size: 11px;
+  color: var(--text-mut);
+}
+.ai-preview {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-sum {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  border: 1px solid rgba(158, 135, 255, 0.28);
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.45;
+}
+.ai-sum-meta {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-sec);
+}
+.ai-sec-card {
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.ai-sec-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.ai-sec-hd label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.ai-sample {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--text-sec);
+  line-height: 1.5;
+}
+.ai-sample li { margin-bottom: 2px; }
+.ai-busy-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border-hi);
+  font-size: 12px;
+  color: var(--text-sec);
+  margin-top: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

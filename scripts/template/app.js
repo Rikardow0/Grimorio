@@ -90,7 +90,8 @@ const IC={
  logout:svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',16),
  shield:svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',16),
  cloud:svg('<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',16),
- dumbbell:svg('<path d="M6.5 6.5h2v11h-2z"/><path d="M15.5 6.5h2v11h-2z"/><path d="M3.5 9h3v6h-3z"/><path d="M17.5 9h3v6h-3z"/><line x1="8.5" y1="12" x2="15.5" y2="12"/>',17)
+ dumbbell:svg('<path d="M6.5 6.5h2v11h-2z"/><path d="M15.5 6.5h2v11h-2z"/><path d="M3.5 9h3v6h-3z"/><path d="M17.5 9h3v6h-3z"/><line x1="8.5" y1="12" x2="15.5" y2="12"/>',17),
+ spark:svg('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4"/><path d="M21 5h-4"/><path d="M5 17v4"/><path d="M7 19H3"/>',15)
 };
 const BOOK_SVG_LG='<svg class="book-logo" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="bk-left"><path d="M12 6.5C10.1 4.9 7.5 4.4 4 4.8v12.8c3.5-.4 6.1.1 8 1.7"/><line x1="6.6" y1="8.8" x2="9.4" y2="9.3" stroke-width="1.3" opacity="0.7"/><line x1="6.6" y1="12.2" x2="9.4" y2="12.7" stroke-width="1.3" opacity="0.7"/></g><g class="bk-right"><path d="M12 6.5c1.9-1.6 4.5-2.1 8-1.7v12.8c-3.5-.4-6.1.1-8 1.7"/><line x1="14.6" y1="9.3" x2="17.4" y2="8.8" stroke-width="1.3" opacity="0.7"/><line x1="14.6" y1="12.7" x2="17.4" y2="12.2" stroke-width="1.3" opacity="0.7"/></g><path class="bk-page" d="M12 6.5c1.6-1.3 3.7-1.7 6.5-1.5v11.6c-2.8-.2-4.9.2-6.5 1.5z" fill="currentColor" fill-opacity="0.22"/><line class="bk-spine" x1="12" y1="6.5" x2="12" y2="19.3"/></svg>';
 const GOOGLE_SVG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3c-1.07.72-2.45 1.15-4.08 1.15-3.14 0-5.8-2.12-6.75-4.97H1.25v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.25 14.27a7.2 7.2 0 0 1 0-4.54v-3.1H1.25a12 12 0 0 0 0 10.74l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.25 6.63l4 3.1c.95-2.85 3.61-4.97 6.75-4.97z"/></svg>';
@@ -129,9 +130,9 @@ const NAV_CLUSTERS=[
 const TYPES={libros:['Libros','páginas'],audiolibros:['Audiolibros','minutos'],series:['Series','episodios'],mangas:['Mangas','capítulos'],anime:['Anime','episodios']};
 const DN=['D','L','M','X','J','V','S'],WK=[1,2,3,4,5,6,0];
 const dflt=()=>({core:{
- hab:[{id:'h1',n:'Meditar'},{id:'h2',n:'Leer'},{id:'h3',n:'Escribir'}],
- con:[{id:'c1',n:'Agua'},{id:'c2',n:'Café'},{id:'c3',n:'Alcohol'}],
- rut:[{id:'r1',n:'Aseo',t:'07:30',d:[0,1,2,3,4,5,6]},{id:'r2',n:'Ejercicio',t:'18:00',d:[1,3,5]},{id:'r3',n:'Investigación',t:'20:00',d:[1,2,3,4,5]}],
+ hab:[{id:'h1',n:'Hidratación diaria'},{id:'h2',n:'Lectura o estudio'},{id:'h3',n:'Actividad física'},{id:'h4',n:'Descanso oportuno'}],
+ con:[{id:'c1',n:'Vasos de agua'},{id:'c2',n:'Bloques de foco'},{id:'c3',n:'Pausas activas'}],
+ rut:[{id:'r1',n:'Bloque de enfoque',t:'08:30',d:[1,2,3,4,5]},{id:'r2',n:'Ejercicio',t:'18:00',d:[1,3,5]}],
  med:{libros:[],audiolibros:[],series:[],mangas:[],anime:[]},lyr:[],pend:0},days:{}});
 
 let S=dflt(),col=null,today=key(),tt;
@@ -143,6 +144,19 @@ const ui={
  vo:null,ve:false,ro:null,re:false,q:'',fg:'',fs:'',ff:'',lim:30,mm:'',
  pk:'',pq:'',pl:'',modal:null,openAcc:{},
  trv:'hoy',trd:null,trgF:'',trgId:'',trEdDay:null,trEdP:''
+};
+const aiFill={
+ busy:false,
+ fileName:'',
+ fileSize:0,
+ fileBase64:'',
+ rawText:'',
+ target:'auto',
+ instructions:'',
+ err:'',
+ meta:null,
+ result:null,
+ sel:{tablas:true,biblioteca:true,entrenamiento:true,habitos:true}
 };
 const dirty={core:false,days:{}},alerted={},last={};
 
@@ -1039,7 +1053,7 @@ V.lib=()=>{
   <label class="field" style="margin:0"><span class="field-lbl">${esc(T.f)}</span><select data-c="lf" data-w="ff"><option value="">Todas</option>${op([...new Set(L.map(i=>clean(X(i).f)).filter(Boolean))],ui.ff)}</select></label>
  </div>`;
  const activeFilters=(ui.fg?1:0)+(ui.fs?1:0)+(ui.ff?1:0);
- return `<div class="page-hd"><div><h1>Biblioteca</h1><p>Catálogo dirigido de lectura, audio y medios audiovisuales.</p></div></div>
+ return `<div class="page-hd"><div><h1>Biblioteca</h1><p>Catálogo dirigido de lectura, audio y medios audiovisuales.</p></div><div class="page-actions"><button type="button" class="btn-s" data-a="openAiFill" data-target="biblioteca">${IC.spark}<span>Rellenar con IA</span></button></div></div>
  <div class="seg">${seg}</div>
  <div class="kpi-strip">
   <div class="kpi"><span class="kpi-lbl">${TYPES[t][0]}</span><span class="kpi-val">${L.length}</span><span class="kpi-sub">Total en catálogo</span></div>
@@ -1110,7 +1124,12 @@ function genPanel(){
 
 /* 3. OPERACIÓN DIARIA: RUTINAS, EJERCICIO Y MÉTODOS DE INVESTIGACIÓN */
 const LET=['A','B','C','D'];
-const EXD={A:[['30 Push up','30 Abdominales','20 Dorsales'],['10 seg Parada de manos']],B:[['50 Oblicuos','50 Pesas'],['60 seg Canoas x4','10 seg Parada de manos x10']],C:[['Cabeza a manos','Corta plumas'],['10 seg Parada de manos agrupada']],D:[['Fortalecimiento de muñecas','Flexibilidad'],['10 seg Parada de manos Pike']]};
+const EXD={
+ A:[['Empuje tren superior (3 × 10)','Core básico (3 × 15)'],['Movilidad articular (5 min)']],
+ B:[['Tracción o espalda (3 × 10)','Estabilidad central (3 × 30 s)'],['Estiramiento tren superior (5 min)']],
+ C:[['Tren inferior básico (3 × 12)','Zancadas o estabilidad (3 × 10)'],['Movilidad de cadera (5 min)']],
+ D:[['Circuito metabólico ligero (10 min)','Core complementario (2 × 15)'],['Flexibilidad general (8 min)']]
+};
 const EXP=()=>S.core.ex||(S.core.ex={next:0,plan:LET.reduce((o,L)=>{o[L]={l:EXD[L][0].map((t,i)=>({id:L+'l'+i,t})),r:EXD[L][1].map((t,i)=>({id:L+'r'+i,t}))};return o},{})});
 const EX=L=>{const e=D(today);e.ex=e.ex||{};return e.ex[L]||(e.ex[L]={c:{},fin:0})};
 const rEx=()=>{let r=S.core.rut.find(x=>x.ex);if(!r){r=S.core.rut.find(x=>/ejercicio/i.test(x.n));if(r)r.ex=1}return r};
@@ -1137,7 +1156,7 @@ function xView(L){
  <section class="card">
   <div class="card-hd"><h2>Ejercicio · Día ${L}</h2><div class="row-nowrap"><span class="mono mu" style="font-size:12px">${n}/${all.length}</span><button type="button" class="btn-s${ed?' on':''}" data-a="xed">${ed?'Listo':'Editar'}</button></div></div>
   ${rx?(ed?cfgHTML(rx):`<div class="meta-line mono" style="margin-bottom:14px">${cfgMeta(rx).join(' · ')||'Sin configuración horaria'}</div>`):''}
-  <div class="grid-2">${col('l','Ejercicios base')}${col('r','Parada de manos')}</div>
+  <div class="grid-2">${col('l','Ejercicios base')}${col('r','Complemento / técnica')}</div>
  </section>
  ${st.fin?`<div class="card"><div class="row" style="justify-content:space-between"><div><strong class="st-done">Día ${L} terminado</strong><div class="mono mu" style="font-size:12px;margin-top:2px">Próxima sesión: Día ${LET[X.next]}</div></div><button type="button" class="btn-s" data-a="xre">Reabrir</button></div></div>`:`<button type="button" class="btn" data-a="xfin" data-l="${L}"${full?'':' disabled'} style="width:100%">Terminar Día ${L}</button>`}`;
 }
@@ -1588,7 +1607,7 @@ function mDatHub(B,ord){
   }).join('')}</div></div>`;
  }).join('');
 
- return `<div class="page-hd"><div><h1>Base de datos</h1><p>Elige una tabla estructurada desde el menú desplegable para entrar a su interfaz de edición con fórmulas en vivo.</p></div></div>
+ return `<div class="page-hd"><div><h1>Base de datos</h1><p>Elige una tabla estructurada desde el menú desplegable para entrar a su interfaz de edición con fórmulas en vivo.</p></div><div class="page-actions"><button type="button" class="btn-s" data-a="openAiFill" data-target="tablas">${IC.spark}<span>Rellenar con IA</span></button></div></div>
  <div class="kpi-strip">
   <div class="kpi"><span class="kpi-lbl">Tablas</span><span class="kpi-val">${ord.length}</span><span class="kpi-sub">${gs.length} categorías</span></div>
   <div class="kpi"><span class="kpi-lbl">Registros totales</span><span class="kpi-val">${totalRows}</span><span class="kpi-sub">Datos consolidados</span></div>
@@ -1644,6 +1663,7 @@ function mDatWorkspace(B,ord,cid){
    </select>
   </div>
   <div class="db-subbar-r">
+   <button type="button" class="btn-s" data-a="openAiFill" data-target="tablas">${IC.spark}<span>Rellenar con IA</span></button>
    <button type="button" class="btn-s" data-a="openModal" data-m="editCols" data-testid="db-cols-btn">${IC.fx}<span>Columnas y fórmulas (${fxCols.length})</span></button>
    <button type="button" class="btn" data-a="openModal" data-m="addRow">${IC.plus}<span>Nueva fila</span></button>
   </div>
@@ -1727,7 +1747,7 @@ const PF=[
  {k:'p-documental',l:'Documental',max:1,pool:'documental',tb:'documentales'},
  {k:'p-teoria',l:'Teoría',max:1,pool:'teoria-aplicable',tb:'teorias'}
 ];
-const INF=['Informe de oportunidad','Informe de IA','Informe de criterio','Informe de redes sociales','Informe de investigaciones','Informe de cronopost','Informe de estrategia de redes'];
+const INF=['Revisión mensual de objetivos','Balance de progreso','Plan del próximo periodo'];
 const INFX=()=>{const T=S.core.tbl&&TB().informes_activos,pc=T&&T.cols.find(c=>c.t==='p');return T&&T.rows.length?T.rows.map(r=>({n:clean(r[T.h]),p:pc&&r[pc.k]!==''&&r[pc.k]!==undefined?(parseFloat(r[pc.k])||0):null})):INF.map(n=>({n,p:null}))};
 const DS=pl=>{const d=pl.dash||(pl.dash={});d.cri=d.cri||'';d.proy=d.proy||{t:'',d:''};d.ag=d.ag||{n:'',d:''};d.prog=d.prog||'';d.ref=d.ref||{t:'',i:''};d.est=d.est||['',''];d.inf=d.inf||{};d.infAt=d.infAt||{};return d};
 const ROL=()=>S.core.mes.rol||(S.core.mes.rol={cats:[],regs:[]});
@@ -2184,7 +2204,325 @@ function renderModal(){
   </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
  }else if(m==='addTrnGoal'||m==='editTrnGoal'||m==='cfgTrn'){
   box.innerHTML=renderTrnModal(m,hd);
+ }else if(m==='aiFill'){
+  box.innerHTML=renderAiFillModal(hd);
  }
+}
+
+/* ==================== ASISTENTE IA (EXCEL -> GRIMORIO) ==================== */
+function aiCountPlan(plan){
+ if(!plan)return {tbl:0,tblRows:0,bib:0,trn:0,hab:0,total:0};
+ const tbl=(plan.tables||[]).length;
+ const tblRows=(plan.tables||[]).reduce((s,t)=>s+((t.rows||[]).length),0);
+ const bib=(plan.biblioteca||[]).length;
+ const tr=plan.training||{};
+ const trn=(tr.goals||[]).length+(tr.protocols||[]).length+(tr.weekPlan||[]).length+(tr.cycleName?1:0);
+ const hab=(plan.habits||[]).length+(plan.counters||[]).length+(plan.routines||[]).length;
+ return {tbl,tblRows,bib,trn,hab,total:tbl+bib+trn+hab};
+}
+
+function renderAiFillModal(hd){
+ const af=aiFill,res=af.result,cnt=aiCountPlan(res);
+ const hasInput=!!(af.fileBase64||(af.rawText&&af.rawText.trim()));
+ const hasSelected=!!(res&&(
+  (cnt.tbl>0&&af.sel.tablas)||
+  (cnt.bib>0&&af.sel.biblioteca)||
+  (cnt.trn>0&&af.sel.entrenamiento)||
+  (cnt.hab>0&&af.sel.habitos)
+ ));
+ const targetOpts=[
+  ['auto','Auto-detectar módulos automáticamente'],
+  ['tablas','Base de datos (Tablas y filas)'],
+  ['biblioteca','Biblioteca (Libros, Audiolibros, Series, Mangas, Anime)'],
+  ['entrenamiento','Entrenamiento (Objetivos, Semana, Protocolos)'],
+  ['habitos','Hábitos, consumos y rutinas']
+ ];
+
+ let prevHtml='';
+ if(af.busy){
+  prevHtml=`<div class="ai-busy-bar" data-testid="ai-busy"><span class="auth-spin" aria-hidden="true"></span><span>Analizando estructura de columnas y rellenando campos con IA…</span></div>`;
+ }else if(res){
+  const sheetNames=af.meta&&Array.isArray(af.meta.sheets)?af.meta.sheets.map(s=>s.name).filter(Boolean):[];
+  const metaTxt=af.meta?`${af.meta.sheetCount} ${af.meta.sheetCount===1?'hoja':'hojas'} · ${af.meta.totalRows} filas detectadas`+(sheetNames.length?' ('+sheetNames.join(', ')+')':''):'';
+  const secCards=[];
+  if(cnt.tbl>0){
+   const samples=res.tables.slice(0,4).map(t=>`<li><strong>${esc(clean(t.name))}</strong> · ${(t.rows||[]).length} filas (${(t.columns||[]).length} columnas)</li>`).join('');
+   secCards.push(`<div class="ai-sec-card"><div class="ai-sec-hd"><label><input type="checkbox" data-c="aiSec" data-k="tablas"${af.sel.tablas?' checked':''}><span>Base de datos</span></label><span class="mono sec" style="font-size:11px">${cnt.tbl} ${cnt.tbl===1?'tabla':'tablas'} · ${cnt.tblRows} filas</span></div><ul class="ai-sample">${samples}</ul></div>`);
+  }
+  if(cnt.bib>0){
+   const samples=res.biblioteca.slice(0,5).map(b=>`<li><strong>${esc(clean(b.title))}</strong> · ${esc(TYPES[b.category]?TYPES[b.category][0]:b.category)}${b.author?' — '+esc(clean(b.author)):''} (${esc(clean(b.status))})</li>`).join('');
+   secCards.push(`<div class="ai-sec-card"><div class="ai-sec-hd"><label><input type="checkbox" data-c="aiSec" data-k="biblioteca"${af.sel.biblioteca?' checked':''}><span>Biblioteca</span></label><span class="mono sec" style="font-size:11px">${cnt.bib} ${cnt.bib===1?'título':'títulos'}</span></div><ul class="ai-sample">${samples}${cnt.bib>5?`<li>+${cnt.bib-5} elementos adicionales</li>`:''}</ul></div>`);
+  }
+  if(cnt.trn>0){
+   const tr=res.training||{};
+   const parts=[];
+   if(tr.cycleName)parts.push(`<li>Plan: <strong>${esc(clean(tr.cycleName))}</strong></li>`);
+   (tr.goals||[]).slice(0,3).forEach(g=>parts.push(`<li>Objetivo: <strong>${esc(clean(g.title))}</strong> (Meta ${g.target} ${esc(clean(g.unit))})</li>`));
+   (tr.protocols||[]).slice(0,3).forEach(p=>parts.push(`<li>Protocolo: <strong>${esc(clean(p.title))}</strong> (${(p.items||[]).length} ejercicios)</li>`));
+   if((tr.weekPlan||[]).length)parts.push(`<li>Horario semanal: ${(tr.weekPlan||[]).length} días configurados</li>`);
+   secCards.push(`<div class="ai-sec-card"><div class="ai-sec-hd"><label><input type="checkbox" data-c="aiSec" data-k="entrenamiento"${af.sel.entrenamiento?' checked':''}><span>Entrenamiento</span></label><span class="mono sec" style="font-size:11px">${cnt.trn} elementos</span></div><ul class="ai-sample">${parts.join('')}</ul></div>`);
+  }
+  if(cnt.hab>0){
+   const parts=[];
+   if((res.habits||[]).length)parts.push(`<li>Hábitos: ${res.habits.slice(0,5).map(h=>esc(clean(typeof h==='string'?h:h.name))).join(', ')}</li>`);
+   if((res.counters||[]).length)parts.push(`<li>Consumos: ${res.counters.slice(0,5).map(c=>esc(clean(typeof c==='string'?c:c.name))).join(', ')}</li>`);
+   if((res.routines||[]).length)parts.push(`<li>Rutinas: ${res.routines.slice(0,4).map(r=>esc(clean(r.name))+' ('+esc(r.time)+')').join(', ')}</li>`);
+   secCards.push(`<div class="ai-sec-card"><div class="ai-sec-hd"><label><input type="checkbox" data-c="aiSec" data-k="habitos"${af.sel.habitos?' checked':''}><span>Hábitos y rutinas</span></label><span class="mono sec" style="font-size:11px">${cnt.hab} elementos</span></div><ul class="ai-sample">${parts.join('')}</ul></div>`);
+  }
+  prevHtml=`<div class="ai-preview" data-testid="ai-preview">
+   <div class="ai-sum"><div>${esc(clean(res.summary||'Análisis completado.'))}</div>${metaTxt?`<div class="ai-sum-meta mono">${esc(metaTxt)}</div>`:''}</div>
+   ${secCards.length?secCards.join(''):'<p class="empty">No se detectaron registros importables. Incluye encabezados de columna claros o escribe una instrucción adicional.</p>'}
+  </div>`;
+ }
+
+ return `${hd('Asistente IA · Importar Excel')}
+ <div class="modal-bd">
+  <p class="sec" style="margin:0 0 12px;font-size:13px">Sube un archivo de Excel/CSV o pega una tabla copiada de tu hoja de cálculo. La IA interpretará columnas y filas para rellenar automáticamente los campos de tu Grimorio.</p>
+  <label class="field">
+   <span class="field-lbl">Destino sugerido</span>
+   <select id="aiTarget" data-c="aiTarget" aria-label="Destino de importación IA">
+    ${targetOpts.map(o=>`<option value="${o[0]}"${af.target===o[0]?' selected':''}>${o[1]}</option>`).join('')}
+   </select>
+  </label>
+  <div class="ai-drop">
+   <input type="file" id="aiFile" accept=".xlsx,.csv,.tsv,.txt" data-c="aiFilePick">
+   <label class="ai-drop-info grow" for="aiFile" style="cursor:pointer">
+    <span class="ai-drop-ico">${IC.file}</span>
+    <span class="ai-drop-txt">
+     <strong>${af.fileName?esc(af.fileName):'Seleccionar archivo Excel o CSV'}</strong>
+     <span>${af.fileName?(Math.max(1,Math.round(af.fileSize/1024))+' KB · listo para analizar'):'Formatos admitidos: .xlsx, .csv, .tsv (máx. 5 MB)'}</span>
+    </span>
+   </label>
+   ${af.fileName?`<button type="button" class="btn-s" data-a="aiClearFile">Quitar</button>`:`<label class="btn-s" for="aiFile" style="cursor:pointer">Elegir archivo</label>`}
+  </div>
+  <label class="field">
+   <span class="field-lbl">O pega aquí una tabla desde Excel / Google Sheets</span>
+   <textarea id="aiRawText" class="sm" data-i="aiRawText" placeholder="Ejemplo: Título, Autor, Género, Páginas, Estado&#10;Hábitos Atómicos, James Clear, Productividad, 320, Leyendo">${esc(af.rawText)}</textarea>
+  </label>
+  <label class="field" style="margin-bottom:0">
+   <span class="field-lbl">Instrucciones opcionales para la IA</span>
+   <input id="aiNotes" data-i="aiNotes" value="${esc(af.instructions)}" placeholder="Ej. Guardar en Base de datos como tabla de proyectos o importar a Entrenamiento">
+  </label>
+  ${af.err?`<div class="auth-err" style="margin-top:12px" role="alert">${esc(clean(af.err))}</div>`:''}
+  ${prevHtml}
+ </div>
+ <div class="modal-ft">
+  <button type="button" class="btn-s" data-a="closeModal"${af.busy?' disabled':''}>Cerrar</button>
+  <button type="button" class="${hasSelected?'btn-s':'btn'}" data-a="aiAnalyze" data-testid="ai-analyze-btn"${af.busy||!hasInput?' disabled':''}>${IC.spark}<span>${af.busy?'Analizando…':(res?'Volver a analizar':'Analizar con IA')}</span></button>
+  ${hasSelected?`<button type="button" class="btn" data-a="aiApply" data-testid="ai-apply-btn">${IC.check}<span>Aplicar a Grimorio</span></button>`:''}
+ </div>`;
+}
+
+function safeImportKey(raw,existing){
+ let k=clean(raw||'tabla').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,28)||'tabla';
+ if(k==='__proto__'||k==='constructor'||k==='prototype')k='tabla_ia';
+ if(!existing||!existing[k])return k;
+ let n=2;
+ while(existing[k+'_'+n])n++;
+ return k+'_'+n;
+}
+
+function applyAiImportToState(plan,sel){
+ const C=S.core;
+ const stats={tables:0,rows:0,bib:0,trn:0,hab:0};
+ let goTab='',goMv='',openCid='';
+
+ if(sel.tablas&&(plan.tables||[]).length){
+  const B=TB(),ord=C.tbl.ord;
+  plan.tables.forEach(t=>{
+   const tName=clean(t.name||'Tabla importada');
+   const tKey=t.targetKey||t.key||'';
+   const inCols=(t.columns||t.cols||[]).map(c=>({
+    k:c.key||c.k||'col',
+    l:clean(c.label||c.l||c.key||'Columna'),
+    t:c.type||c.t||'t',
+    o:(c.options||c.o)&&((c.options||c.o).length)?(c.options||c.o):undefined
+   }));
+   let matchKey=ord.find(k=>k===tKey||clean(B[k].n).toLowerCase()===tName.toLowerCase());
+   if(matchKey&&B[matchKey]){
+    const target=B[matchKey];
+    const colKeys=new Set(target.cols.map(c=>c.k));
+    inCols.forEach(col=>{
+     if(!colKeys.has(col.k)&&col.k!=='__proto__'&&col.k!=='constructor'&&col.k!=='prototype'){
+      target.cols.push(col.o?{k:col.k,l:col.l,t:col.t,o:col.o}:{k:col.k,l:col.l,t:col.t});
+      colKeys.add(col.k);
+     }
+    });
+    (t.rows||[]).forEach(r=>{
+     const rowObj={id:uid()};
+     Object.keys(r).forEach(k=>{if(k!=='id'&&k!=='__proto__'&&k!=='constructor'&&k!=='prototype')rowObj[k]=r[k]});
+     target.rows.push(rowObj);
+     stats.rows++;
+    });
+    stats.tables++;
+    if(!openCid)openCid=matchKey;
+   }else{
+    const newKey=safeImportKey(tKey||tName,B);
+    const cols=inCols.length?inCols:[{k:'item',l:'Elemento',t:'t'}];
+    const hKey=cols[0].k;
+    const statusCol=cols.find(c=>c.t==='s'||/estado/i.test(c.k));
+    const sKey=statusCol?statusCol.k:'';
+    const rows=(t.rows||[]).map(r=>{
+     const rowObj={id:uid()};
+     cols.forEach(c=>{rowObj[c.k]=r[c.k]!==undefined?r[c.k]:''});
+     stats.rows++;
+     return rowObj;
+    });
+    B[newKey]={n:tName,g:clean(t.group||'Importadas'),h:hKey,s:sKey,cols,rows};
+    ord.push(newKey);
+    stats.tables++;
+    if(!openCid)openCid=newKey;
+   }
+  });
+  if(openCid){goTab='pan';goMv='dat';ui.td=openCid;ui.datOpen=openCid;}
+ }
+
+ if(sel.biblioteca&&(plan.biblioteca||[]).length){
+  let firstCat='';
+  plan.biblioteca.forEach(item=>{
+   const cat=TYPES[item.category]?item.category:'libros';
+   const list=C.med[cat];
+   const title=clean(item.title);
+   if(!title)return;
+   const totVal=Math.max(0,Number(item.total??item.tot)||0);
+   const doneVal=Math.max(0,Number(item.done)||0);
+   const dup=list.find(x=>clean(x.t).toLowerCase()===title.toLowerCase());
+   if(dup){
+    if(totVal&&!dup.tot)dup.tot=totVal;
+    if(doneVal>dup.done)dup.done=doneVal;
+    dup.x=Object.assign({},dup.x||{},{
+     a:dup.x&&dup.x.a?dup.x.a:clean(item.author),
+     f:dup.x&&dup.x.f?dup.x.f:clean(item.phase),
+     s:clean(item.status)||(dup.x&&dup.x.s)||'Por Empezar',
+     j:dup.x&&dup.x.j?dup.x.j:clean(item.notes)
+    });
+    dup.at=Date.now();
+   }else{
+    list.push({
+     id:uid(),
+     t:title,
+     tot:totVal,
+     done:doneVal,
+     at:Date.now(),
+     x:{
+      o:list.length+1,
+      a:clean(item.author),
+      g:'',
+      f:clean(item.phase),
+      s:clean(item.status)||'Por Empezar',
+      p:'',
+      j:clean(item.notes)
+     }
+    });
+   }
+   stats.bib++;
+   if(!firstCat)firstCat=cat;
+  });
+  if(firstCat&&!goTab){goTab='lib';ui.mt=firstCat;}
+ }
+
+ if(sel.entrenamiento&&plan.training){
+  const tr=plan.training;
+  const cy=curTrn();
+  if(tr.cycleName){cy.name=clean(tr.cycleName);stats.trn++;}
+  if(tr.subtitle){cy.subtitle=clean(tr.subtitle);}
+  (tr.goals||[]).forEach(g=>{
+   const title=clean(g.title);
+   if(!title)return;
+   const exists=cy.goals.find(x=>clean(x.title).toLowerCase()===title.toLowerCase());
+   if(exists){
+    exists.cur=Number(g.cur)||exists.cur;
+    exists.target=Number(g.target)||exists.target;
+    if(g.notes)exists.notes=clean(g.notes);
+   }else{
+    cy.goals.push({
+     id:'g_'+uid(),
+     title,
+     cat:clean(g.cat||'Fuerza'),
+     base:Number(g.base)||0,
+     cur:Number(g.cur)||0,
+     target:Number(g.target)||1,
+     unit:clean(g.unit||'rep'),
+     dir:g.dir==='down'?'down':'up',
+     horizon:clean(g.horizon||'Ciclo 12 sem'),
+     status:clean(g.status||'En curso'),
+     notes:clean(g.notes||'')
+    });
+   }
+   stats.trn++;
+  });
+  (tr.protocols||[]).forEach(p=>{
+   const title=clean(p.title||p.name);
+   if(!title)return;
+   const pid='p_'+uid();
+   cy.protocols[pid]={
+    id:pid,
+    cat:clean(p.cat||'Entrenamiento'),
+    title,
+    meta:clean(p.meta||'Personalizado'),
+    zones:clean(p.zones||''),
+    items:(p.items||[]).map((it,idx)=>({
+     id:pid+'_'+(idx+1),
+     n:clean(it.n||it.name),
+     rx:clean(it.rx||it.sets||'3 × 10'),
+     rest:clean(it.rest||'60 s'),
+     cue:clean(it.cue||'')
+    }))
+   };
+   stats.trn++;
+  });
+  (tr.weekPlan||[]).forEach(wd=>{
+   const dayObj=cy.weekPlan.find(x=>x.d===wd.d);
+   if(dayObj){
+    if(wd.morning!==undefined)dayObj.morning=clean(wd.morning);
+    if(wd.night!==undefined)dayObj.night=clean(wd.night);
+    if(wd.sleep!==undefined)dayObj.sleep=clean(wd.sleep);
+    if(wd.nutType)dayObj.nutType=wd.nutType;
+    if(typeof wd.rest==='boolean')dayObj.rest=wd.rest;
+    stats.trn++;
+   }
+  });
+  if(stats.trn&&!goTab){goTab='trn';ui.trv='obj';}
+ }
+
+ if(sel.habitos){
+  (plan.habits||[]).forEach(h=>{
+   const nm=clean(typeof h==='string'?h:h.name);
+   if(nm&&!C.hab.some(x=>clean(x.n).toLowerCase()===nm.toLowerCase())){
+    C.hab.push({id:uid(),n:nm});
+    stats.hab++;
+   }
+  });
+  (plan.counters||[]).forEach(cn=>{
+   const nm=clean(typeof cn==='string'?cn:cn.name);
+   if(nm&&!C.con.some(x=>clean(x.n).toLowerCase()===nm.toLowerCase())){
+    C.con.push({id:uid(),n:nm});
+    stats.hab++;
+   }
+  });
+  (plan.routines||[]).forEach(r=>{
+   const nm=clean(r.name);
+   if(nm&&!C.rut.some(x=>clean(x.n).toLowerCase()===nm.toLowerCase())){
+    C.rut.push({id:uid(),n:nm,t:r.time||'08:00',d:Array.isArray(r.days)&&r.days.length?r.days:[1,2,3,4,5],dur:Number(r.durationMin??r.dur)||0});
+    stats.hab++;
+   }
+  });
+  if(stats.hab&&!goTab){goTab='hoy';}
+ }
+
+ const msgParts=[];
+ if(stats.tables)msgParts.push(stats.tables+' tabla'+(stats.tables>1?'s':'')+' ('+stats.rows+' filas)');
+ if(stats.bib)msgParts.push(stats.bib+' en Biblioteca');
+ if(stats.trn)msgParts.push(stats.trn+' en Entrenamiento');
+ if(stats.hab)msgParts.push(stats.hab+' hábitos/rutinas');
+ const summary=msgParts.length?msgParts.join(' · '):'sin cambios nuevos';
+ lg('Asistente IA importó: '+summary);
+ mark(1,today);
+ flush();
+ closeModal();
+ if(goTab){ui.tab=goTab;if(goMv)ui.mv=goMv;}
+ render();
+ toast('Importación IA aplicada: '+summary);
 }
 
 /* ==================== EXPORTACIÓN EXCEL (.XLSX NATIVO) ==================== */
@@ -2408,7 +2746,7 @@ function collectExcelSheets(){
  const Xex=EXP();
  LET.forEach(L=>{
   rutRows.push(['Ejercicio · Día '+L,'Base','','',Xex.plan[L].l.map(x=>clean(x.t)).join('; '),'','']);
-  rutRows.push(['Ejercicio · Día '+L,'Parada de manos','','',Xex.plan[L].r.map(x=>clean(x.t)).join('; '),'','']);
+  rutRows.push(['Ejercicio · Día '+L,'Complemento / técnica','','',Xex.plan[L].r.map(x=>clean(x.t)).join('; '),'','']);
  });
  INVD().methods.forEach(m=>{
   rutRows.push(['Método Investigación',clean(m.t),'','',clean(m.w),m.s.map((s,i)=>(i+1)+'. '+clean(s.t)).join(' | '),m.s.length]);
@@ -2886,6 +3224,83 @@ const A={
    authSt.switching=false;
    if(ui.modal==='profiles')renderModal();
   }
+ },
+ openAiFill(d){
+  aiFill.target=(d&&d.target)||'auto';
+  aiFill.err='';
+  ui.sbOpen=false;
+  $('#shell').classList.remove('sb-open');
+  openModal('aiFill');
+ },
+ aiClearFile(){
+  aiFill.fileName='';
+  aiFill.fileSize=0;
+  aiFill.fileBase64='';
+  aiFill.err='';
+  if(ui.modal==='aiFill')renderModal();
+ },
+ async aiAnalyze(){
+  if(aiFill.busy)return;
+  if(!aiFill.fileBase64&&!(aiFill.rawText&&aiFill.rawText.trim())){
+   aiFill.err='Sube un archivo Excel/CSV o pega una tabla primero.';
+   if(ui.modal==='aiFill')renderModal();
+   return;
+  }
+  aiFill.busy=true;
+  aiFill.err='';
+  aiFill.result=null;
+  aiFill.meta=null;
+  if(ui.modal==='aiFill')renderModal();
+  try{
+   const B=TB(),ord=(S.core.tbl&&S.core.tbl.ord)||[];
+   const existingTables=ord.slice(0,25).map(k=>({
+    key:k,
+    name:clean(B[k].n),
+    columns:(B[k].cols||[]).slice(0,12).map(c=>({key:c.k,label:clean(c.l)}))
+   }));
+   const resp=await fetch('/api/ai/analyze-excel',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+     fileName:aiFill.fileName||undefined,
+     fileBase64:aiFill.fileBase64||undefined,
+     rawText:aiFill.rawText||undefined,
+     target:aiFill.target||'auto',
+     instructions:aiFill.instructions||undefined,
+     existingTables
+    })
+   });
+   const data=await resp.json().catch(()=>null);
+   if(!resp.ok||!data||!data.ok){
+    throw new Error((data&&data.error)||'No se pudo analizar la tabla con IA (error '+resp.status+').');
+   }
+   aiFill.result=data.plan;
+   aiFill.meta=data.workbook||null;
+   aiFill.sel={tablas:true,biblioteca:true,entrenamiento:true,habitos:true};
+  }catch(err){
+   const msg=err&&err.message?err.message:'No se pudo conectar con el servicio de IA.';
+   aiFill.err=msg.includes('Failed to fetch')?'El servicio de IA no está disponible en modo archivo estático. Ábrelo desde la app en servidor.':msg;
+  }finally{
+   aiFill.busy=false;
+   if(ui.modal==='aiFill'){
+    renderModal();
+    if(aiFill.result){
+     const pv=$('[data-testid="ai-preview"]');
+     if(pv&&pv.scrollIntoView)setTimeout(()=>pv.scrollIntoView({behavior:'smooth',block:'start'}),30);
+    }
+   }
+  }
+ },
+ aiApply(){
+  if(!aiFill.result)return;
+  applyAiImportToState(aiFill.result,aiFill.sel);
+  aiFill.result=null;
+  aiFill.meta=null;
+  aiFill.fileName='';
+  aiFill.fileSize=0;
+  aiFill.fileBase64='';
+  aiFill.rawText='';
+  aiFill.instructions='';
  }
 };
 
@@ -2918,7 +3333,34 @@ const C={
  plsel(v){ui.pl=v;render()},
  bed(v){D(syncToday()).bed=v;lg('Hora al acostarse: '+v);mark(0,today);render()},
  wake(v){D(syncToday()).wake=v;lg('Hora al levantarse: '+v);mark(0,today);render()},
- set(v,d){const it=S.core.med[ui.mt].find(x=>x.id===d.id);if(it)setDone(it,Number(v))}
+ set(v,d){const it=S.core.med[ui.mt].find(x=>x.id===d.id);if(it)setDone(it,Number(v))},
+ aiTarget(v){aiFill.target=v||'auto'},
+ aiSec(v,d,el){aiFill.sel[d.k]=!!el.checked;if(ui.modal==='aiFill')renderModal()},
+ aiFilePick(v,d,el){
+  const f=el.files&&el.files[0];
+  if(!f)return;
+  if(f.size>5*1024*1024){
+   aiFill.err='El archivo supera el límite de 5 MB.';
+   if(ui.modal==='aiFill')renderModal();
+   return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+   const res=String(reader.result||'');
+   const idx=res.indexOf(',');
+   aiFill.fileName=f.name;
+   aiFill.fileSize=f.size;
+   aiFill.fileBase64=idx>=0?res.slice(idx+1):res;
+   aiFill.err='';
+   aiFill.result=null;
+   if(ui.modal==='aiFill')renderModal();
+  };
+  reader.onerror=()=>{
+   aiFill.err='No se pudo leer el archivo seleccionado.';
+   if(ui.modal==='aiFill')renderModal();
+  };
+  reader.readAsDataURL(f);
+ }
 };
 
 const I={
@@ -2983,7 +3425,16 @@ const I={
   lg('Planeación: editó reglas de configuración',1);mark(1,today);
  },
  lt(v){const n=cur();if(!n)return;n.t=v;n.u=Date.now();lg('Estudio lírico: renombró composición',1);mark(1,today);const ch=document.querySelector('.sg.on[data-a="lsel"]');if(ch)ch.textContent=v||'Sin título'},
- lb(v){const n=cur();if(!n)return;n.b=v;n.u=Date.now();if(!D(syncToday()).l[n.id])lg('Letra: '+(n.t||'sin título'));D(today).l[n.id]=1;mark(1,today);metrica()}
+ lb(v){const n=cur();if(!n)return;n.b=v;n.u=Date.now();if(!D(syncToday()).l[n.id])lg('Letra: '+(n.t||'sin título'));D(today).l[n.id]=1;mark(1,today);metrica()},
+ aiRawText(v){
+  const had=!!(aiFill.rawText&&aiFill.rawText.trim());
+  aiFill.rawText=v;
+  const has=!!(v&&v.trim());
+  const btn=$('[data-testid="ai-analyze-btn"]');
+  if(btn&&!aiFill.busy)btn.disabled=!(aiFill.fileBase64||has);
+  if(had!==has&&aiFill.err){aiFill.err=''}
+ },
+ aiNotes(v){aiFill.instructions=v}
 };
 Object.assign(A,TRN_A);
 Object.assign(C,TRN_C);
