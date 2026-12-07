@@ -15,6 +15,8 @@ const BRIDGE_SRC = path.join(ROOT, 'src/firebase-bridge.ts');
 const OUT_BRIDGE = path.join(ROOT, 'firebase-bridge.bundle.js');
 const OUT_INDEX = path.join(ROOT, 'index.html');
 const OUT_PUBLIC = path.join(ROOT, 'public/grimorio-refactored.html');
+const OUT_FAVICON_ROOT = path.join(ROOT, 'favicon.svg');
+const OUT_FAVICON_PUBLIC = path.join(ROOT, 'public/favicon.svg');
 
 const EMOJI_RE =
   /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}\u{20E3}]/gu;
@@ -93,10 +95,20 @@ try {
 
 const BOOK_LOGO_SVG = `<svg class="book-logo" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="bk-left"><path d="M12 6.5C10.1 4.9 7.5 4.4 4 4.8v12.8c3.5-.4 6.1.1 8 1.7"/><line x1="6.6" y1="8.8" x2="9.4" y2="9.3" stroke-width="1.3" opacity="0.7"/><line x1="6.6" y1="12.2" x2="9.4" y2="12.7" stroke-width="1.3" opacity="0.7"/></g><g class="bk-right"><path d="M12 6.5c1.9-1.6 4.5-2.1 8-1.7v12.8c-3.5-.4-6.1.1-8 1.7"/><line x1="14.6" y1="9.3" x2="17.4" y2="8.8" stroke-width="1.3" opacity="0.7"/><line x1="14.6" y1="12.7" x2="17.4" y2="12.2" stroke-width="1.3" opacity="0.7"/></g><path class="bk-page" d="M12 6.5c1.6-1.3 3.7-1.7 6.5-1.5v11.6c-2.8-.2-4.9.2-6.5 1.5z" fill="currentColor" fill-opacity="0.22"/><line class="bk-spine" x1="12" y1="6.5" x2="12" y2="19.3"/></svg>`;
 
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7458DC"/><stop offset="52%" stop-color="#9E87FF"/><stop offset="100%" stop-color="#684DC8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><rect x="1" y="1" width="62" height="62" rx="15" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/><g transform="translate(11 11) scale(1.75)" fill="none" stroke="#0B0B10" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.1 4.9 7.5 4.4 4 4.8v12.8c3.5-.4 6.1.1 8 1.7"/><line x1="6.6" y1="9.2" x2="9.4" y2="9.7" stroke-width="1.5" opacity="0.78"/><line x1="6.6" y1="12.6" x2="9.4" y2="13.1" stroke-width="1.5" opacity="0.78"/><path d="M12 6.5c1.9-1.6 4.5-2.1 8-1.7v12.8c-3.5-.4-6.1.1-8 1.7"/><line x1="14.6" y1="9.7" x2="17.4" y2="9.2" stroke-width="1.5" opacity="0.78"/><line x1="14.6" y1="13.1" x2="17.4" y2="12.6" stroke-width="1.5" opacity="0.78"/><line x1="12" y1="6.5" x2="12" y2="19.3"/></g></svg>`;
+const FAVICON_DATA_URI = `data:image/svg+xml,${encodeURIComponent(FAVICON_SVG)}`;
+
 function renderHtmlDocument(includeFirebaseBridge) {
   const bridgeTag = includeFirebaseBridge
     ? '\n<script type="module" data-firebase-bridge="1" src="/src/firebase-bridge.ts" onerror="window.__grimorioLoadFallbackBridge&&window.__grimorioLoadFallbackBridge()"></script>'
     : '';
+  const iconTags = includeFirebaseBridge
+    ? `<meta name="theme-color" content="#0B0B10">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="alternate icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">`
+    : `<meta name="theme-color" content="#0B0B10">
+<link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}">`;
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -107,6 +119,7 @@ function renderHtmlDocument(includeFirebaseBridge) {
 <meta property="og:title" content="Grimorio — Recolector de Datos">
 <meta property="og:description" content="Sistema personal de recolección de datos, planeación estratégica, hábitos, biblioteca y estudio lírico diseñado bajo la Ley de Hick y revelación progresiva.">
 <meta property="og:type" content="website">
+${iconTags}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
@@ -199,6 +212,8 @@ if (EMOJI_RE.test(htmlWithoutRegex)) {
   throw new Error(`Emoji leaked into final HTML: ${[...new Set(matches)].join(', ')}`);
 }
 
+fs.writeFileSync(OUT_FAVICON_ROOT, FAVICON_SVG, 'utf8');
+fs.writeFileSync(OUT_FAVICON_PUBLIC, FAVICON_SVG, 'utf8');
 fs.writeFileSync(OUT_INDEX, html, 'utf8');
 fs.writeFileSync(OUT_PUBLIC, standaloneHtml, 'utf8');
 
