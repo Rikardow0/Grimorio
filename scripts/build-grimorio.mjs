@@ -14,6 +14,7 @@ const OUT_INDEX = path.join(ROOT, 'index.html');
 const OUT_PUBLIC = path.join(ROOT, 'public/grimorio-refactored.html');
 const OUT_FAVICON_ROOT = path.join(ROOT, 'favicon.svg');
 const OUT_FAVICON_PUBLIC = path.join(ROOT, 'public/favicon.svg');
+const MOTION_DIR = path.join(ROOT, 'public/assets/motion');
 
 const EMOJI_RE =
   /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0E}\u{FE0F}\u{200D}\u{20E3}]/gu;
@@ -68,9 +69,23 @@ for (const [name, payload] of Object.entries(baseSeeds)) {
   seedsBlock.push(`const ${name}=${serialized};`);
 }
 
+const embeddedMotion = {};
+if (fs.existsSync(MOTION_DIR)) {
+  for (const file of fs.readdirSync(MOTION_DIR).sort()) {
+    if (!file.endsWith('.svg')) continue;
+    const id = file.slice(0, -4);
+    const rawSvg = fs.readFileSync(path.join(MOTION_DIR, file), 'utf8').trim();
+    const compactSvg = rawSvg.replace(/>\s+</g, '><').replace(/\s{2,}/g, ' ');
+    embeddedMotion[id] = `data:image/svg+xml;base64,${Buffer.from(compactSvg, 'utf8').toString('base64')}`;
+  }
+}
+const motionAssetsJs = `const TRN_EMBEDDED_MOTION=${JSON.stringify(embeddedMotion)};`;
+
 const css = fs.readFileSync(STYLES_PATH, 'utf8');
 const appJs = fs.readFileSync(APP_JS_PATH, 'utf8');
-const trainingJs = fs.readFileSync(TRAINING_JS_PATH, 'utf8');
+const trainingJs = fs
+  .readFileSync(TRAINING_JS_PATH, 'utf8')
+  .replace('/* __MOTION_ASSETS_PLACEHOLDER__ */', motionAssetsJs);
 
 const finalJs = appJs
   .replace('/* __SEEDS_PLACEHOLDER__ */', seedsBlock.join('\n'))
@@ -96,8 +111,8 @@ function renderHtmlDocument(includeFirebaseBridge) {
     : '';
   const iconTags = includeFirebaseBridge
     ? `<meta name="theme-color" content="#0B0B10">
-<link rel="icon" type="image/svg+xml" href="./favicon.svg">
-<link rel="alternate icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}">
+<link rel="alternate icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">`
     : `<meta name="theme-color" content="#0B0B10">
 <link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}">`;

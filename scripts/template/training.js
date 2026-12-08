@@ -267,6 +267,7 @@ function trnBuildFromScratch(opts){
  };
 }
 
+/* __MOTION_ASSETS_PLACEHOLDER__ */
 const TRN_MOTION_CAT=[
  {id:'wrist-mobility',label:'Muñecas en cuatro apoyos',cat:'Calentamiento',file:'./assets/motion/wrist-mobility.svg'},
  {id:'elbow-lean',label:'Inclinación frontal (Lean)',cat:'Empuje',file:'./assets/motion/elbow-lean.svg'},
@@ -332,6 +333,13 @@ function trnSuggestMotion(title,protTitle,protCat,cue){
  if(/tecnica|principal\s*b|complemento/.test(full))return pick('arm-balance');
  return pick('shoulder-scapula');
 }
+function trnLookupEmbeddedMotion(raw){
+ const map=typeof TRN_EMBEDDED_MOTION==='object'&&TRN_EMBEDDED_MOTION?TRN_EMBEDDED_MOTION:null;
+ if(!map)return '';
+ const m=String(raw||'').trim().match(/^(?:(?:https?:\/\/[^/]+)?(?:\.?\/)?(?:public\/)?assets\/motion\/|motion:)([a-z0-9-]+)(?:\.svg)?(?:[?#].*)?$/i);
+ if(m&&m[1]&&map[m[1]])return map[m[1]];
+ return '';
+}
 function trnResolveMedia(media){
  const raw=String(media||'').trim();
  if(!raw)return '';
@@ -339,6 +347,8 @@ function trnResolveMedia(media){
   const key=raw.slice('local-img:'.length);
   return (S&&S.core&&S.core.imgs&&S.core.imgs[key])||'';
  }
+ const embedded=trnLookupEmbeddedMotion(raw);
+ if(embedded)return embedded;
  if(raw.startsWith('./')||raw.startsWith('/')||raw.startsWith('https://')||raw.startsWith('http://')||raw.startsWith('data:image/')){
   return raw;
  }
@@ -1185,7 +1195,7 @@ function renderTrnModal(m,hd){
   const subVal=it.sub!==undefined&&it.sub!==null?clean(it.sub):clean(pr.title);
   const rxLblVal=clean(it.rxLbl)||'Series / Carga';
   const restLblVal=clean(it.restLbl)||'Pausa';
-  const galleryHtml=TRN_MOTION_CAT.map(g=>`<button type="button" class="trn-motion-opt${curMedia===g.file?' on':''}" data-a="trnItemPickMotion" data-file="${esc(g.file)}"><img src="${esc(g.file)}" alt="${esc(g.label)}" loading="lazy"><span>${esc(g.label)}</span></button>`).join('');
+  const galleryHtml=TRN_MOTION_CAT.map(g=>`<button type="button" class="trn-motion-opt${curMedia===g.file?' on':''}" data-a="trnItemPickMotion" data-file="${esc(g.file)}"><img src="${esc(trnResolveMedia(g.file))}" alt="${esc(g.label)}" loading="lazy"><span>${esc(g.label)}</span></button>`).join('');
   return `${hd('Editar ejercicio y visual')}<div class="modal-bd">
    <label class="field"><span class="field-lbl">Título del ejercicio</span><input id="teN" value="${esc(clean(it.n))}" placeholder="Ej. Muñecas en cuatro apoyos"></label>
    <label class="field"><span class="field-lbl">Subtítulo / bloque</span><input id="teSub" value="${esc(subVal)}" placeholder="${esc(clean(pr.title))}"></label>

@@ -119,15 +119,27 @@ export function suggestMotionForExercise(
   return pick('shoulder-scapula');
 }
 
+export function extractEmbeddedMotionId(raw: string): string {
+  const m = String(raw || '')
+    .trim()
+    .match(/^(?:(?:https?:\/\/[^/]+)?(?:\.?\/)?(?:public\/)?assets\/motion\/|motion:)([a-z0-9-]+)(?:\.svg)?(?:[?#].*)?$/i);
+  return m && m[1] ? m[1] : '';
+}
+
 export function resolveMediaSrc(
   media: string | undefined,
-  localImgs?: Record<string, string>
+  localImgs?: Record<string, string>,
+  embeddedMotion?: Record<string, string>
 ): string {
   const raw = String(media || '').trim();
   if (!raw) return '';
   if (raw.startsWith('local-img:')) {
     const key = raw.slice('local-img:'.length);
     return (localImgs && localImgs[key]) || '';
+  }
+  if (embeddedMotion) {
+    const id = extractEmbeddedMotionId(raw);
+    if (id && embeddedMotion[id]) return embeddedMotion[id];
   }
   if (
     raw.startsWith('./') ||

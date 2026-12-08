@@ -92,11 +92,32 @@ test('hydrateCycleMotionVisuals fills missing media, keeps custom visuals, and r
   assert.equal(second.changed, 0);
 });
 
-test('resolveMediaSrc resolves local-img refs and blocks unsafe schemes', () => {
+test('resolveMediaSrc resolves local-img refs, embedded inline SVGs, and blocks unsafe schemes', () => {
   const imgs = { gif1: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' };
-  assert.equal(resolveMediaSrc('local-img:gif1', imgs), imgs.gif1);
-  assert.equal(resolveMediaSrc('./assets/motion/pike-pushup.svg'), './assets/motion/pike-pushup.svg');
-  assert.equal(resolveMediaSrc('https://example.com/demo.gif'), 'https://example.com/demo.gif');
-  assert.equal(resolveMediaSrc('javascript:alert(1)'), '');
-  assert.equal(resolveMediaSrc('vbscript:msgbox(1)'), '');
+  const embedded = { 'pike-pushup': 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' };
+  assert.equal(resolveMediaSrc('local-img:gif1', imgs, embedded), imgs.gif1);
+  assert.equal(resolveMediaSrc('./assets/motion/pike-pushup.svg', imgs, embedded), embedded['pike-pushup']);
+  assert.equal(resolveMediaSrc('/assets/motion/pike-pushup.svg', imgs, embedded), embedded['pike-pushup']);
+  assert.equal(resolveMediaSrc('public/assets/motion/pike-pushup.svg', imgs, embedded), embedded['pike-pushup']);
+  assert.equal(resolveMediaSrc('motion:pike-pushup', imgs, embedded), embedded['pike-pushup']);
+  assert.equal(resolveMediaSrc('https://example.com/demo.gif', imgs, embedded), 'https://example.com/demo.gif');
+  assert.equal(resolveMediaSrc('javascript:alert(1)', imgs, embedded), '');
+  assert.equal(resolveMediaSrc('vbscript:msgbox(1)', imgs, embedded), '');
+});
+
+test('built index.html and public/grimorio-refactored.html embed all motion SVGs inline for GitHub Pages', () => {
+  const targets = [
+    path.resolve(process.cwd(), 'index.html'),
+    path.resolve(process.cwd(), 'public/grimorio-refactored.html'),
+  ];
+  for (const filePath of targets) {
+    const html = fs.readFileSync(filePath, 'utf8');
+    assert.ok(html.includes('const TRN_EMBEDDED_MOTION='), `Missing TRN_EMBEDDED_MOTION in ${filePath}`);
+    for (const entry of MOTION_CATALOG) {
+      assert.ok(
+        html.includes(`"${entry.id}":"data:image/svg+xml;base64,`),
+        `Missing embedded SVG for ${entry.id} in ${filePath}`
+      );
+    }
+  }
 });
