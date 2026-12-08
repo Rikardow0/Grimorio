@@ -143,7 +143,10 @@ const ui={
  datOpen:'',datGrp:'',datSort:{k:'',dir:1},datRow:'',
  vo:null,ve:false,ro:null,re:false,q:'',fg:'',fs:'',ff:'',lim:30,mm:'',
  pk:'',pq:'',pl:'',modal:null,openAcc:{},
- trv:'hoy',trd:null,trgF:'',trgId:'',trEdDay:null,trEdP:''
+ libHideDone:false,xHideDone:false,
+ trv:'hoy',trd:null,trgF:'',trgId:'',trEdDay:null,trEdP:'',
+ trHideDone:false,trHideGoalsDone:false,trCompact:false,trBaseDismissed:false,
+ stDays:[1,3,5],refEdit:null,refView:null
 };
 const aiFill={
  busy:false,
@@ -1073,6 +1076,19 @@ V.lib=()=>{
  <section class="card"><div id="lst">${libList()}</div></section>`;
 };
 
+function isLibDone(item){
+ const s=String((item&&item.x&&item.x.s)||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+ return s==='completado'||s==='terminado'||s==='finalizado';
+}
+function resolveAnyMedia(media){
+ if(typeof trnResolveMedia==='function')return trnResolveMedia(media);
+ const raw=String(media||'').trim();
+ if(!raw)return '';
+ if(raw.startsWith('local-img:'))return (S&&S.core&&S.core.imgs&&S.core.imgs[raw.slice(10)])||'';
+ if(raw.startsWith('./')||raw.startsWith('/')||raw.startsWith('https://')||raw.startsWith('http://')||raw.startsWith('data:image/'))return raw;
+ return '';
+}
+
 function libList(){
  const t=ui.mt,C=S.core,un=TYPES[t][1],isB=t==='libros',T=TCFG[t],q=(ui.q||'').toLowerCase();
  let L=C.med[t].slice().sort((a,b)=>((a.x&&a.x.o)||0)-((b.x&&b.x.o)||0));
@@ -1080,40 +1096,62 @@ function libList(){
  if(ui.fg)L=L.filter(i=>i.x&&clean(i.x.g)===ui.fg);
  if(ui.fs)L=L.filter(i=>(clean(i.x&&i.x.s)||ESTADOS[0])===ui.fs);
  if(ui.ff)L=L.filter(i=>i.x&&clean(i.x.f)===ui.ff);
+ const doneInScope=L.filter(isLibDone).length;
+ let hiddenDone=0;
+ if(ui.libHideDone){
+  const prevLen=L.length;
+  L=L.filter(i=>!isLibDone(i));
+  hiddenDone=prevLen-L.length;
+ }
  const star=t==='libros'||t==='audiolibros',pk=star?(PL(MK()).pick[t==='libros'?'p-libros':'p-audiolibro']||[]):[],n=L.length;
  const gl=[...new Set(C.med[t].map(i=>i.x&&clean(i.x.g)).filter(Boolean))];
  const rows=L.slice(0,ui.lim).map(i=>{
   const x=i.x||{},p=i.tot?Math.min(100,i.done/i.tot*100):0,st=clean(x.s)||ESTADOS[0];
+  const imgSrc=resolveAnyMedia(x.img);
   const when=i.at?'Actualizado '+new Date(i.at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Sin avances registrados';
   const fi=(lb,f,v,ta)=>`<label class="field"><span class="field-lbl">${esc(lb)}</span>${ta?`<textarea class="sm" data-i="xf" data-id="${i.id}" data-f="${f}">${esc(clean(v))}</textarea>`:`<input data-i="xf" data-id="${i.id}" data-f="${f}" value="${esc(clean(v))}">`}</label>`;
   const gen=isB?`<div class="grid-2"><label class="field"><span class="field-lbl">Género</span><select data-c="xs" data-id="${i.id}" data-f="g">${C.gen.map(g=>{const gn=clean(g.n);return `<option value="${esc(gn)}"${clean(x.g)===gn?' selected':''}>${esc(gn)}</option>`}).join('')}</select></label><label class="field"><span class="field-lbl">Orden</span><input type="number" data-c="xs" data-id="${i.id}" data-f="o" value="${x.o||0}"></label></div>`:`<label class="field"><span class="field-lbl">Género</span><input list="dg" data-i="xf" data-id="${i.id}" data-f="g" value="${esc(clean(x.g))}"></label>`;
-  const det=subAcc('lib-item-'+i.id,'Detalle y edición',when,`${fi(T.a,'a',x.a)}${fi(T.f,'f',x.f)}${fi(T.p,'p',x.p,1)}${fi(T.j,'j',x.j,1)}${gen}${(T.ex||[]).map(e=>e[2]?`<label class="field"><span class="field-lbl">${esc(e[1])}</span><select data-c="xs" data-id="${i.id}" data-f="${e[0]}"><option value=""></option>${e[2].map(o=>{const co=clean(o);return `<option value="${esc(co)}"${clean(x[e[0]])===co?' selected':''}>${esc(co)}</option>`}).join('')}</select></label>`:`<label class="field"><span class="field-lbl">${esc(e[1])}</span><input data-i="xf" data-id="${i.id}" data-f="${e[0]}" value="${esc(clean(x[e[0]]))}"></label>`).join('')}${isB?`<label class="row" style="margin-top:4px"><input type="checkbox" data-c="xs" data-id="${i.id}" data-f="pdf"${x.pdf?' checked':''}><span>Tengo el PDF disponible</span></label>`:''}`);
+  const imgBtnRow=`<div class="row" style="margin-bottom:10px"><button type="button" class="btn-s" data-a="refImgEdit" data-scope="lib" data-id="${esc(i.id)}">${IC.img}<span>${imgSrc?'Cambiar imagen de referencia':'Añadir imagen de referencia'}</span></button></div>`;
+  const det=subAcc('lib-item-'+i.id,'Detalle y edición',when,`${imgBtnRow}${fi(T.a,'a',x.a)}${fi(T.f,'f',x.f)}${fi(T.p,'p',x.p,1)}${fi(T.j,'j',x.j,1)}${gen}${(T.ex||[]).map(e=>e[2]?`<label class="field"><span class="field-lbl">${esc(e[1])}</span><select data-c="xs" data-id="${i.id}" data-f="${e[0]}"><option value=""></option>${e[2].map(o=>{const co=clean(o);return `<option value="${esc(co)}"${clean(x[e[0]])===co?' selected':''}>${esc(co)}</option>`}).join('')}</select></label>`:`<label class="field"><span class="field-lbl">${esc(e[1])}</span><input data-i="xf" data-id="${i.id}" data-f="${e[0]}" value="${esc(clean(x[e[0]]))}"></label>`).join('')}${isB?`<label class="row" style="margin-top:4px"><input type="checkbox" data-c="xs" data-id="${i.id}" data-f="pdf"${x.pdf?' checked':''}><span>Tengo el PDF disponible</span></label>`:''}`);
   const metaParts=[clean(x.a),clean(x.g),x.pdf?'PDF':'',clean(x.cu)].filter(Boolean);
   return `<article class="item-row">
-   <div class="row-nowrap" style="justify-content:space-between;align-items:flex-start">
-    <div class="grow">
-     <div class="item-title">${x.o?`<span class="item-num">#${x.o}</span>`:''}${esc(clean(i.t))}</div>
-     <div class="meta-line">${stBadge(st)}${metaParts.length?`<span class="meta-sep">·</span>${metaParts.map(m=>`<span>${esc(m)}</span>`).join('<span class="meta-sep">·</span>')}`:''}</div>
+   <div class="lib-row-hd">
+    ${imgSrc?`<button type="button" class="ref-thumb is-lib" data-a="refImgView" data-scope="lib" data-id="${esc(i.id)}" aria-label="Ver imagen de ${esc(clean(i.t))}"><img src="${esc(imgSrc)}" alt="Referencia de ${esc(clean(i.t))}" loading="lazy"><span class="trn-media-zoom">Ver</span></button>`:''}
+    <div class="grow" style="min-width:0">
+     <div class="row-nowrap" style="justify-content:space-between;align-items:flex-start">
+      <div class="grow" style="min-width:0">
+       <div class="item-title">${x.o?`<span class="item-num">#${x.o}</span>`:''}${esc(clean(i.t))}</div>
+       <div class="meta-line">${stBadge(st)}${metaParts.length?`<span class="meta-sep">·</span>${metaParts.map(m=>`<span>${esc(m)}</span>`).join('<span class="meta-sep">·</span>')}`:''}</div>
+      </div>
+      <div class="row-nowrap" style="gap:6px">
+       <button type="button" class="ib${imgSrc?' on':''}" data-a="refImgEdit" data-scope="lib" data-id="${esc(i.id)}" aria-label="Imagen de referencia para ${esc(clean(i.t))}" title="${imgSrc?'Cambiar imagen de referencia':'Añadir imagen de referencia'}">${IC.img}</button>
+       ${star?`<button type="button" class="ib${pk.includes(i.id)?' on':''}" data-a="star" data-id="${i.id}" aria-label="${pk.includes(i.id)?'Quitar del mes':'Escoger para este mes'}" title="Escoger para este mes">${pk.includes(i.id)?IC.starOn:IC.star}</button>`:''}
+       <button type="button" class="ib" data-a="del" data-k="med" data-id="${i.id}" aria-label="Borrar ${esc(clean(i.t))}">${IC.x}</button>
+      </div>
+     </div>
+     ${i.tot?`<div class="bar"><i style="width:${p}%"></i></div>`:''}
+     <div class="row" style="margin:10px 0 8px">
+      <button type="button" class="btn-s mono" data-a="bump" data-id="${i.id}" data-d="-1">-1</button>
+      <button type="button" class="btn-s mono" data-a="bump" data-id="${i.id}" data-d="1">+1</button>
+      <button type="button" class="btn-s mono" data-a="bump" data-id="${i.id}" data-d="10">+10</button>
+      <input class="num-inp" type="number" min="0" value="${i.done}" data-c="set" data-id="${i.id}" aria-label="Avance de ${esc(clean(i.t))}">
+      <span class="mono mu" style="font-size:12px">${i.tot?'/ '+i.tot+' ':''}${un}${i.tot?' ('+Math.round(p)+'%)':''}</span>
+      <select class="st-sel" data-c="xs" data-id="${i.id}" data-f="s" aria-label="Estado de ${esc(clean(i.t))}" style="margin-left:auto">${ESTADOS.map(s=>`<option value="${esc(s)}"${st===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+     </div>
     </div>
-    <div class="row-nowrap" style="gap:6px">
-     ${star?`<button type="button" class="ib${pk.includes(i.id)?' on':''}" data-a="star" data-id="${i.id}" aria-label="${pk.includes(i.id)?'Quitar del mes':'Escoger para este mes'}" title="Escoger para este mes">${pk.includes(i.id)?IC.starOn:IC.star}</button>`:''}
-     <button type="button" class="ib" data-a="del" data-k="med" data-id="${i.id}" aria-label="Borrar ${esc(clean(i.t))}">${IC.x}</button>
-    </div>
-   </div>
-   ${i.tot?`<div class="bar"><i style="width:${p}%"></i></div>`:''}
-   <div class="row" style="margin:10px 0 8px">
-    <button type="button" class="btn-s mono" data-a="bump" data-id="${i.id}" data-d="-1">-1</button>
-    <button type="button" class="btn-s mono" data-a="bump" data-id="${i.id}" data-d="1">+1</button>
-    <button type="button" class="btn-s mono" data-a="bump" data-id="${i.id}" data-d="10">+10</button>
-    <input class="num-inp" type="number" min="0" value="${i.done}" data-c="set" data-id="${i.id}" aria-label="Avance de ${esc(clean(i.t))}">
-    <span class="mono mu" style="font-size:12px">${i.tot?'/ '+i.tot+' ':''}${un}${i.tot?' ('+Math.round(p)+'%)':''}</span>
-    <select class="st-sel" data-c="xs" data-id="${i.id}" data-f="s" aria-label="Estado de ${esc(clean(i.t))}" style="margin-left:auto">${ESTADOS.map(s=>`<option value="${esc(s)}"${st===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
    </div>
    ${det}
   </article>`;
- }).join('')||`<p class="empty">Sin registros que coincidan con el criterio actual.</p>`;
+ }).join('')||`<p class="empty">${ui.libHideDone&&hiddenDone>0?'Todos los registros filtrados están completados. Pulsa Mostrar completados para verlos.':'Sin registros que coincidan con el criterio actual.'}</p>`;
+ const hideBtnLbl=ui.libHideDone?('Mostrar completados'+(hiddenDone?' ('+hiddenDone+')':'')):('Ocultar completados'+(doneInScope?' ('+doneInScope+')':''));
  return `<datalist id="dg">${gl.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
- <div class="card-hd" style="margin-bottom:10px"><h2>Listado</h2><span class="mono mu" style="font-size:12px">${n} ${n===1?'resultado':'resultados'}</span></div>
+ <div class="card-hd" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+  <div class="row" style="gap:10px">
+   <h2>Listado</h2>
+   <span class="mono mu" style="font-size:12px">${n} ${n===1?'resultado':'resultados'}${hiddenDone?' · '+hiddenDone+' ocultos':''}</span>
+  </div>
+  <button type="button" class="btn-s${ui.libHideDone?' on':''}" data-a="libHideDone">${esc(hideBtnLbl)}</button>
+ </div>
  ${rows}
  ${n>ui.lim?`<button type="button" class="btn-s" data-a="more" style="width:100%;margin-top:12px">Cargar más (${n-ui.lim} restantes)</button>`:''}`;
 }
@@ -1185,15 +1223,21 @@ function xView(L){
    <span class="mono sec" style="font-size:12px">${P[s].filter(x=>st.c[x.id]).length}/${P[s].length}</span>
   </div>
   <div class="trn-ex-list">${P[s].map((x,i)=>{
-   if(ed)return `<div class="row-nowrap" style="margin-bottom:4px"><input data-i="xe" data-l="${L}" data-s="${s}" data-n="${i}" value="${esc(clean(x.t))}"><button type="button" class="ib" data-a="xdel" data-l="${L}" data-s="${s}" data-n="${i}" aria-label="Quitar ejercicio">${IC.x}</button></div>`;
+   if(ed)return `<div class="row-nowrap" style="margin-bottom:4px"><input data-i="xe" data-l="${L}" data-s="${s}" data-n="${i}" value="${esc(clean(x.t))}"><button type="button" class="ib" data-a="refImgEdit" data-scope="ex" data-l="${L}" data-s="${s}" data-n="${i}" aria-label="Imagen de referencia">${IC.img}</button><button type="button" class="ib" data-a="xdel" data-l="${L}" data-s="${s}" data-n="${i}" aria-label="Quitar ejercicio">${IC.x}</button></div>`;
    const sp=exSplitSpec(x.t);
    const on=!!st.c[x.id];
-   return `<div class="trn-spec-row${on?' is-done':''}">
+   if(ui.xHideDone&&on)return '';
+   const imgSrc=resolveAnyMedia(x.img);
+   return `<div class="trn-spec-row${on?' is-done':''}${imgSrc?' has-media':''}">
     <button type="button" class="ck-btn${on?' on':''}" data-a="xck" data-l="${L}" data-id="${x.id}" aria-label="Marcar ${esc(clean(x.t))}">${IC.check}</button>
+    ${imgSrc?`<button type="button" class="ref-thumb is-ex" data-a="refImgView" data-scope="ex" data-l="${L}" data-s="${s}" data-n="${i}" aria-label="Ver imagen de ${esc(sp.name)}"><img src="${esc(imgSrc)}" alt="Referencia de ${esc(sp.name)}" loading="lazy"><span class="trn-media-zoom">Ver</span></button>`:''}
     <div class="trn-spec-body"><div class="trn-ex-title">${esc(sp.name)}</div></div>
-    ${sp.spec?`<div class="trn-spec-metrics"><div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">Objetivo</span><span class="trn-spec-val">${esc(sp.spec)}</span></div></div>`:''}
+    <div class="trn-spec-side">
+     ${sp.spec?`<div class="trn-spec-metrics"><div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">Objetivo</span><span class="trn-spec-val">${esc(sp.spec)}</span></div></div>`:''}
+     <button type="button" class="trn-ex-edit-btn" data-a="refImgEdit" data-scope="ex" data-l="${L}" data-s="${s}" data-n="${i}" title="Imagen de referencia" aria-label="Imagen para ${esc(sp.name)}">${IC.img}</button>
+    </div>
    </div>`;
-  }).join('')}</div>
+  }).join('')||(ui.xHideDone?'<div class="trn-block-empty"><span>Ejercicios completados ocultos.</span><button type="button" class="btn-s" data-a="xHideDone">Mostrar</button></div>':'')}</div>
   ${ed?`<button type="button" class="btn-s" data-a="xadd" data-l="${L}" data-s="${s}" style="margin-top:10px">${IC.plus}<span>Añadir ejercicio</span></button>`:''}
  </section>`;
  return `<div class="seg"><button type="button" class="btn-s" data-a="xback">${IC.left}<span>Rutinas</span></button>${LET.map(l=>`<button type="button" class="sg${l===L?' on':''}" data-a="xopen" data-l="${l}">Día ${l}</button>`).join('')}</div>
@@ -1204,7 +1248,7 @@ function xView(L){
     <h2 class="trn-blk-title">Ejercicio · Día ${L}</h2>
     ${rx&&!ed?`<div class="meta-line mono" style="margin-top:4px">${cfgMeta(rx).join(' · ')||'Sin configuración horaria'}</div>`:''}
    </div>
-   <div class="row-nowrap"><span class="mono" style="font-size:13px;font-weight:600;color:var(--cat-color)">${n}/${all.length} (${pct}%)</span><button type="button" class="btn-s${ed?' on':''}" data-a="xed">${ed?'Listo':'Editar'}</button></div>
+   <div class="row-nowrap"><span class="mono" style="font-size:13px;font-weight:600;color:var(--cat-color)">${n}/${all.length} (${pct}%)</span><button type="button" class="btn-s${ui.xHideDone?' on':''}" data-a="xHideDone">${ui.xHideDone?'Mostrar completados':'Ocultar completados'}</button><button type="button" class="btn-s${ed?' on':''}" data-a="xed">${ed?'Listo':'Editar'}</button></div>
   </div>
   <div class="trn-bento-bar" style="margin-bottom:${ed?'14px':'2px'}"><i style="width:${pct}%"></i></div>
   ${rx&&ed?cfgHTML(rx):''}
@@ -1257,24 +1301,37 @@ V.rut=()=>{
  const wd=new Date().getDay(),e=D(today),now=hm();
  const dueCount=S.core.rut.filter(r=>r.d.includes(wd)).length;
  const doneCount=S.core.rut.filter(r=>r.d.includes(wd)&&e.r[r.id]).length;
- const rows=S.core.rut.slice().sort((a,b)=>a.t<b.t?-1:1).map(r=>{
+ const doneAllCount=S.core.rut.filter(r=>e.r[r.id]).length;
+ const listRut=S.core.rut.slice().sort((a,b)=>a.t<b.t?-1:1).filter(r=>!(ui.rutHideDone&&e.r[r.id]));
+ const hiddenRut=S.core.rut.length-listRut.length;
+ const rows=listRut.map(r=>{
   const on=r.d.includes(wd),dn=e.r[r.id],late=on&&!dn&&r.t<=now;
   const exTag=(r.ex||/ejercicio/i.test(r.n))?'Día '+LET[EXP().next]:'';
   const meta=[r.t,WK.filter(d=>r.d.includes(d)).map(d=>DN[d]).join(' '),exTag,r.dur?r.dur+' min':'',r.rp?r.rp+(r.sr?' × '+r.sr+'s':' rep'):''].filter(Boolean);
+  const imgSrc=resolveAnyMedia(r.img);
   return `<div class="list-row${on?'':' off'}">
    <button type="button" class="ck-btn${dn?' on':''}" data-a="rdone" data-id="${r.id}" aria-label="Marcar ${esc(clean(r.n))}">${IC.check}</button>
+   ${imgSrc?`<button type="button" class="ref-thumb is-rut" data-a="refImgView" data-scope="rut" data-id="${esc(r.id)}" aria-label="Ver imagen de ${esc(clean(r.n))}"><img src="${esc(imgSrc)}" alt="Referencia de ${esc(clean(r.n))}" loading="lazy"><span class="trn-media-zoom">Ver</span></button>`:''}
    <button type="button" class="grow" data-a="ropen" data-id="${r.id}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit">
     <div style="font-weight:600;font-size:14px">${esc(clean(r.n))}</div>
     <div class="meta-line mono">${meta.join(' · ')}</div>
    </button>
    ${late?'<span class="st-txt st-warn">Pendiente</span>':(!on?'<span class="st-txt st-idle">Hoy no toca</span>':(dn?'<span class="st-txt st-done">Hecha</span>':''))}
+   <button type="button" class="ib${imgSrc?' on':''}" data-a="refImgEdit" data-scope="rut" data-id="${esc(r.id)}" aria-label="Imagen de referencia para ${esc(clean(r.n))}" title="Imagen de referencia">${IC.img}</button>
    <button type="button" class="ib" data-a="del" data-k="rut" data-id="${r.id}" aria-label="Borrar ${esc(clean(r.n))}">${IC.x}</button>
   </div>`;
  }).join('');
+ const rutHideLbl=ui.rutHideDone?(hiddenRut>0?`Mostrar completadas (${hiddenRut})`:'Mostrar completadas'):(doneAllCount>0?`Ocultar completadas (${doneAllCount})`:'Ocultar completadas');
  return `<div class="page-hd"><div><h1>Rutinas y métodos</h1><p>Ejecución programada, entrenamiento físico y protocolos de análisis.</p></div></div>
  <section class="card">
-  <div class="card-hd"><h2>Rutinas programadas</h2><span class="mono mu" style="font-size:12px">${doneCount}/${dueCount} hoy</span></div>
-  ${rows||'<p class="empty">Sin rutinas configuradas. Crea una con Nueva rutina.</p>'}
+  <div class="card-hd">
+   <h2>Rutinas programadas</h2>
+   <div class="row-nowrap" style="gap:8px">
+    <span class="mono mu" style="font-size:12px">${doneCount}/${dueCount} hoy</span>
+    <button type="button" class="btn-s${ui.rutHideDone?' on':''}" data-a="rutHideDone">${esc(rutHideLbl)}</button>
+   </div>
+  </div>
+  ${rows||(S.core.rut.length?'<p class="empty">Todas las rutinas completadas están ocultas. Pulsa «Mostrar completadas» para verlas.</p>':'<p class="empty">Sin rutinas configuradas. Crea una con Nueva rutina.</p>')}
  </section>
  ${xHome()}
  ${ivHome()}`;
@@ -2254,8 +2311,10 @@ function renderModal(){
     </div>
    </div>
   </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
- }else if(m==='addTrnGoal'||m==='editTrnGoal'||m==='cfgTrn'||m==='editTrnItem'||m==='viewTrnMedia'){
+ }else if(m==='addTrnGoal'||m==='editTrnGoal'||m==='cfgTrn'||m==='editTrnItem'||m==='viewTrnMedia'||m==='setupTrn'){
   box.innerHTML=renderTrnModal(m,hd);
+ }else if(m==='editRefImg'||m==='viewRefImg'){
+  box.innerHTML=renderRefImgModal(m,hd);
  }else if(m==='aiFill'){
   box.innerHTML=renderAiFillModal(hd);
  }
@@ -3030,11 +3089,44 @@ const A={
  xopen(d){ui.xo=d.l;ui.xe=false;render();window.scrollTo(0,0)},
  xback(){ui.xo=null;ui.xe=false;render()},
  xed(){ui.xe=!ui.xe;render()},
+ xHideDone(){ui.xHideDone=!ui.xHideDone;render()},
+ rutHideDone(){ui.rutHideDone=!ui.rutHideDone;render()},
  xck(d){const s=EX(d.l);s.c[d.id]=!s.c[d.id];lg('Ejercicio Día '+d.l+': marcó avance',1);mark(0,today);render()},
  xfin(d){const s=EX(d.l);s.fin=Date.now();EXP().next=(LET.indexOf(d.l)+1)%4;lg('Ejercicio Día '+d.l+' terminado');mark(1,today);render();toast('Día '+d.l+' terminado. Próxima sesión: Día '+LET[EXP().next])},
  xre(){const L=ui.xo;EX(L).fin=0;EXP().next=LET.indexOf(L);lg('Reabrió el Día '+L);mark(1,today);render()},
  xadd(d){EXP().plan[d.l][d.s].push({id:uid(),t:'Nuevo ejercicio'});lg('Ejercicio Día '+d.l+': añadió ejercicio');mark(1,today);render()},
  xdel(d,t){if(!conf('xd'+d.l+d.s+d.n,t))return;EXP().plan[d.l][d.s].splice(+d.n,1);lg('Ejercicio Día '+d.l+': quitó ejercicio');mark(1,today);render()},
+ libHideDone(){ui.libHideDone=!ui.libHideDone;const l=$('#lst');if(l)l.innerHTML=libList();else render()},
+ refImgEdit(d){
+  const target=resolveRefTarget(d);
+  if(!target){toast('Elemento no encontrado');return}
+  ui.refEdit={...d,media:target.get()||''};
+  openModal('editRefImg');
+ },
+ refImgView(d){
+  const target=resolveRefTarget(d);
+  if(!target)return;
+  ui.refView={...d};
+  openModal('viewRefImg');
+ },
+ refImgClear(){
+  if(!ui.refEdit)return;
+  ui.refEdit.media='';
+  syncRefImgStage('','Imagen eliminada. Pulsa Guardar para confirmar.');
+ },
+ refImgSave(){
+  if(!ui.refEdit)return;
+  const target=resolveRefTarget(ui.refEdit);
+  if(!target){closeModal();return}
+  const urlInp=($('#refImgUrl')?$('#refImgUrl').value:'').trim();
+  let val=ui.refEdit.media||'';
+  if(urlInp&&urlInp!==val&&!val.startsWith('data:')&&!val.startsWith('local-img:'))val=urlInp;
+  target.set(val);
+  mark(1,today);
+  closeModal();
+  render();
+  toast(val?'Imagen de referencia guardada':'Imagen de referencia eliminada');
+ },
  rcat(d){const R=ROL();ui.rc=+d.n>=0?R.cats[+d.n]:'';render()},
  rcdel(d,t){if(!conf('rcdel',t))return;const R=ROL();R.cats=R.cats.filter(c=>c!==ui.rc);ui.rc='';lg('Rol IA: eliminó categoría');mark(1,today);render()},
  rreg(){const x=$('#rtx').value.trim(),s=$('#rsel'),c=s&&s.value;if(!c){toast('Crea primero una categoría');return}if(!x)return;ROL().regs.push({id:uid(),c:c,t:x,m:MK(),ts:Date.now()});lg('Rol IA ['+c+']: '+x.slice(0,50));mark(1,today);render();toast('Cambio registrado')},
@@ -3412,10 +3504,144 @@ const C={
    if(ui.modal==='aiFill')renderModal();
   };
   reader.readAsDataURL(f);
+ },
+ refImgFile(v,d,el){
+  const f=el&&el.files&&el.files[0];
+  if(!f||!ui.refEdit)return;
+  if(!/^image\//i.test(f.type||'')){toast('Selecciona una imagen o GIF válido');el.value='';return}
+  if(f.size>2.5*1024*1024){toast('El archivo supera 2.5 MB. Usa una imagen más ligera o pega su URL.');el.value='';return}
+  const applyVal=dataUrl=>{
+   if(!ui.refEdit)return;
+   if(dataUrl.length<=145000){
+    ui.refEdit.media=dataUrl;
+    syncRefImgStage(dataUrl,'Imagen lista para guardar y sincronizar en tu cuenta.');
+   }else{
+    S.core.imgs=S.core.imgs||{};
+    const imgKey='ref_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,5);
+    S.core.imgs[imgKey]=dataUrl;
+    ui.refEdit.media='local-img:'+imgKey;
+    syncRefImgStage(ui.refEdit.media,'Imagen/GIF cargado con animación intacta (guardado localmente por su tamaño).');
+   }
+  };
+  const keepAnimated=/image\/(gif|webp|svg\+xml)/i.test(f.type||'');
+  if(keepAnimated){
+   const r=new FileReader();
+   r.onload=()=>{if(typeof r.result==='string')applyVal(r.result)};
+   r.readAsDataURL(f);
+  }else{
+   const r=new FileReader();
+   r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+     const s=Math.min(1,680/Math.max(im.width||1,im.height||1));
+     const c=document.createElement('canvas');
+     c.width=Math.max(1,Math.round(im.width*s));
+     c.height=Math.max(1,Math.round(im.height*s));
+     c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+     applyVal(c.toDataURL('image/jpeg',0.78));
+    };
+    im.onerror=()=>{if(typeof r.result==='string')applyVal(r.result)};
+    im.src=r.result;
+   };
+   r.readAsDataURL(f);
+  }
+  el.value='';
  }
 };
 
+function resolveRefTarget(d){
+ if(!d||!d.scope)return null;
+ if(d.scope==='lib'){
+  const it=findMed(d.id);
+  if(!it)return null;
+  const x=it.x||(it.x={});
+  return {title:clean(it.t),sub:clean(x.a||x.g||'Biblioteca'),get:()=>x.img||'',set:v=>{x.img=v}};
+ }
+ if(d.scope==='prot'){
+  const pr=typeof curTrn==='function'&&curTrn().protocols.find(p=>p.id===d.pid);
+  if(!pr)return null;
+  return {title:clean(pr.title),sub:clean(pr.meta||pr.cat||'Protocolo'),get:()=>pr.media||'',set:v=>{pr.media=v}};
+ }
+ if(d.scope==='goal'){
+  const g=typeof curTrn==='function'&&curTrn().goals.find(x=>x.id===d.id);
+  if(!g)return null;
+  return {title:clean(g.title),sub:clean(g.cat||'Objetivo'),get:()=>g.media||'',set:v=>{g.media=v}};
+ }
+ if(d.scope==='rut'){
+  const r=S.core.rut.find(x=>x.id===d.id);
+  if(!r)return null;
+  return {title:clean(r.n),sub:'Rutina programada',get:()=>r.img||'',set:v=>{r.img=v}};
+ }
+ if(d.scope==='ex'){
+  const arr=EXP().plan[d.l]&&EXP().plan[d.l][d.s];
+  const x=arr&&arr[+d.n];
+  if(!x)return null;
+  return {title:clean(x.t),sub:'Ejercicio Día '+d.l,get:()=>x.img||'',set:v=>{x.img=v}};
+ }
+ return null;
+}
+
+function syncRefImgStage(mediaVal,noteTxt){
+ const st=$('#refImgStage');
+ const src=resolveAnyMedia(mediaVal);
+ if(st){
+  st.innerHTML=src?`<img src="${esc(src)}" alt="Vista previa de referencia">`:`<div class="trn-media-empty">Sin imagen de referencia. Sube una foto/GIF o pega un enlace abajo.</div>`;
+ }
+ const urlEl=$('#refImgUrl');
+ if(urlEl&&document.activeElement!==urlEl){
+  urlEl.value=(mediaVal&&!mediaVal.startsWith('data:')&&!mediaVal.startsWith('local-img:'))?mediaVal:'';
+ }
+ const note=$('#refImgNote');
+ if(note&&noteTxt)note.textContent=noteTxt;
+}
+
+function renderRefImgModal(m,hd){
+ if(m==='editRefImg'){
+  const ed=ui.refEdit||{};
+  const target=resolveRefTarget(ed);
+  if(!target)return `${hd('Imagen de referencia')}<div class="modal-bd"><p class="empty">Elemento no encontrado.</p></div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Cerrar</button></div>`;
+  const curVal=ed.media!==undefined?ed.media:target.get();
+  const src=resolveAnyMedia(curVal);
+  const urlVal=(curVal&&!curVal.startsWith('data:')&&!curVal.startsWith('local-img:'))?curVal:'';
+  return `${hd('Imagen de referencia')}<div class="modal-bd">
+   <p class="sec" style="margin:0 0 10px;font-size:12.5px"><strong>${esc(target.title)}</strong>${target.sub?' · '+esc(target.sub):''}</p>
+   <div id="refImgStage" class="trn-media-stage">
+    ${src?`<img src="${esc(src)}" alt="Referencia de ${esc(target.title)}">`:`<div class="trn-media-empty">Sin imagen de referencia. Sube una foto/GIF o pega un enlace abajo.</div>`}
+   </div>
+   <div class="trn-media-tools">
+    <label class="btn-s" style="cursor:pointer">${IC.img}<span>Subir imagen o GIF</span><input type="file" accept="image/gif,image/webp,image/png,image/jpeg,image/svg+xml" data-c="refImgFile" style="display:none"></label>
+    <button type="button" class="btn-s danger" data-a="refImgClear">Quitar imagen</button>
+   </div>
+   <p id="refImgNote" class="trn-media-note">Admite imagen estática o GIF animado para reconocer este elemento al instante.</p>
+   <label class="field" style="margin:10px 0 0"><span class="field-lbl">URL directa de imagen o GIF (opcional)</span><input id="refImgUrl" data-i="refImgUrl" value="${esc(urlVal)}" placeholder="https://..."></label>
+  </div><div class="modal-ft">
+   <button type="button" class="btn-s" data-a="closeModal">Cancelar</button>
+   <button type="button" class="btn" data-a="refImgSave">Guardar imagen</button>
+  </div>`;
+ }
+ const vw=ui.refView||{};
+ const target=resolveRefTarget(vw);
+ if(!target)return `${hd('Imagen de referencia')}<div class="modal-bd"><p class="empty">Elemento no encontrado.</p></div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Cerrar</button></div>`;
+ const src=resolveAnyMedia(target.get());
+ const dataAttrs=Object.keys(vw).map(k=>`data-${k}="${esc(vw[k])}"`).join(' ');
+ return `${hd(target.title)}<div class="modal-bd">
+  ${target.sub?`<p class="sec" style="margin:0 0 10px;font-size:12.5px">${esc(target.sub)}</p>`:''}
+  <div class="trn-media-stage is-viewer">
+   ${src?`<img src="${esc(src)}" alt="Referencia de ${esc(target.title)}">`:`<div class="trn-media-empty">Sin imagen asignada.</div>`}
+  </div>
+ </div><div class="modal-ft">
+  <button type="button" class="btn-s" data-a="refImgEdit" ${dataAttrs}>${IC.img}<span>Cambiar imagen</span></button>
+  <button type="button" class="btn" data-a="closeModal">Listo</button>
+ </div>`;
+}
+
 const I={
+ refImgUrl(v){
+  if(!ui.refEdit)return;
+  const val=String(v||'').trim();
+  ui.refEdit.media=val;
+  syncRefImgStage(val,val?'Vista previa cargada desde URL.':'Sin imagen de referencia.');
+ },
  tc(v,d){
   const T=TB()[d.cid],r=T.rows.find(x=>x.id===d.r);if(!r)return;
   const c=T.cols.find(x=>x.k===d.k);

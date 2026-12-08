@@ -121,6 +121,152 @@ function makeDefaultTrainingCycle(id,name,startDate,endDate){
  };
 }
 
+function trnBuildFromScratch(opts){
+ const o=opts||{};
+ const weeks=Math.max(1,Math.min(52,Math.round(Number(o.weeks)||8)));
+ const startDate=/^\d{4}-\d{2}-\d{2}$/.test(o.startDate||'')?o.startDate:syncToday();
+ const sd=new Date(startDate+'T12:00:00');
+ const ed=new Date(sd.getTime()+weeks*7*864e5);
+ const endDate=ed.getFullYear()+'-'+pad(ed.getMonth()+1)+'-'+pad(ed.getDate());
+ const name=clean(o.name||'').trim()||'Mi Plan de Entrenamiento';
+ const subtitle=clean(o.subtitle||'').trim()||('Plan personal configurable ('+weeks+' semanas)');
+ const activeDays=Array.isArray(o.activeDays)&&o.activeDays.length?o.activeDays:[1,3,5];
+ const activeSet=new Set(activeDays);
+ const useM=Boolean(o.useM||(!o.useN&&!o.useS));
+ const useN=Boolean(o.useN);
+ const useS=Boolean(o.useS);
+ const preset=String(o.preset||'blank');
+ const idSuf=uid().slice(0,6);
+
+ const protocols=[],mIds=[],nIds=[],sIds=[];
+ let mLabel='Libre',nLabel='Libre',sLabel='';
+
+ if(preset==='blank'){
+  if(useM){
+   const pid='pm_'+idSuf;
+   protocols.push({id:pid,cat:'Bloque Mañana',title:'Mi bloque de mañana',meta:'Configurable desde cero',zones:'Añade tus propios ejercicios e imágenes o GIFs de referencia.',items:[]});
+   mIds.push(pid);mLabel='Bloque personalizado (añade tus ejercicios)';
+  }
+  if(useN){
+   const pid='pn_'+idSuf;
+   protocols.push({id:pid,cat:'Bloque Principal',title:'Mi bloque de tarde / noche',meta:'Configurable desde cero',zones:'Añade tus propios ejercicios e imágenes o GIFs de referencia.',items:[]});
+   nIds.push(pid);nLabel='Sesión principal (añade tus ejercicios)';
+  }
+  if(useS){
+   const pid='ps_'+idSuf;
+   protocols.push({id:pid,cat:'Movilidad',title:'Mi cierre y estiramiento',meta:'Configurable desde cero',zones:'Añade ejercicios de recuperación o movilidad.',items:[]});
+   sIds.push(pid);sLabel='Movilidad / cierre (opcional)';
+  }
+ }else{
+  const starters={
+   strength:{
+    m:{id:'pm_'+idSuf,cat:'Empuje / Fuerza',title:'Fuerza Base',meta:'Sesión principal',zones:'Compuestos multiarticulares con sobrecarga progresiva.',items:[
+     {id:'i1_'+idSuf,n:'Calentamiento articular de hombros',rx:'3 min',rest:'—',cue:'Círculos amplios y activación escapular.',media:'./assets/motion/shoulder-scapula.svg'},
+     {id:'i2_'+idSuf,n:'Press o empuje principal',rx:'4 x 8-10',rest:'90 s',cue:'Bajada controlada y empuje estable.',media:'./assets/motion/planche-pushup.svg'},
+     {id:'i3_'+idSuf,n:'Tracción o remo controlado',rx:'4 x 8-12',rest:'90 s',cue:'Pausa breve retrayendo escápulas.',media:'./assets/motion/inverted-row.svg'}
+    ]},
+    n:{id:'pn_'+idSuf,cat:'Piernas y Core',title:'Tren Inferior y Core',meta:'Complemento',zones:'Estabilidad unilateral y zona media.',items:[
+     {id:'i4_'+idSuf,n:'Sentadilla controlada',rx:'4 x 10',rest:'75 s',cue:'Profundidad cómoda y rodillas alineadas.',media:'./assets/motion/lower-squat.svg'},
+     {id:'i5_'+idSuf,n:'Plancha hueca isométrica',rx:'3 x 35 s',rest:'45 s',cue:'Zona lumbar estable y respiración fluida.',media:'./assets/motion/hollow-core.svg'}
+    ]},
+    s:{id:'ps_'+idSuf,cat:'Movilidad',title:'Descarga y Movilidad',meta:'5 min',zones:'Cadera, espalda y respiración.',items:[
+     {id:'i6_'+idSuf,n:'Estiramiento y apertura suave',rx:'5 min',rest:'—',cue:'Exhalaciones lentas sin rebotes.',media:'./assets/motion/split-flex.svg'}
+    ]}
+   },
+   calisthenics:{
+    m:{id:'pm_'+idSuf,cat:'Empuje / Fuerza',title:'Calistenia y Control Corporal',meta:'Peso corporal',zones:'Muñecas, empuje vertical y tracción.',items:[
+     {id:'i1_'+idSuf,n:'Movilidad de muñecas y escápulas',rx:'2 min',rest:'—',cue:'Balanceos suaves preparando apoyos.',media:'./assets/motion/wrist-mobility.svg'},
+     {id:'i2_'+idSuf,n:'Pike Push-ups progresivos',rx:'4 x 6-10',rest:'75 s',cue:'Cadera alta y control en la bajada.',media:'./assets/motion/pike-pushup.svg'},
+     {id:'i3_'+idSuf,n:'Fondos controlados en soporte',rx:'3 x 10',rest:'60 s',cue:'Bloqueo completo arriba.',media:'./assets/motion/chair-dips.svg'}
+    ]},
+    n:{id:'pn_'+idSuf,cat:'Técnica',title:'Equilibrio y Core',meta:'Técnica',zones:'Línea corporal y control isométrico.',items:[
+     {id:'i4_'+idSuf,n:'Equilibrio invertido asistido',rx:'4 x 25 s',rest:'60 s',cue:'Empuje activo desde los hombros.',media:'./assets/motion/wall-handstand.svg'},
+     {id:'i5_'+idSuf,n:'Compresión en V controlada',rx:'3 x 12',rest:'45 s',cue:'Elevación limpia sin balanceo.',media:'./assets/motion/v-up-core.svg'}
+    ]},
+    s:{id:'ps_'+idSuf,cat:'Movilidad',title:'Flexibilidad de Cierre',meta:'5 min',zones:'Aductores e isquiotibiales.',items:[
+     {id:'i6_'+idSuf,n:'Apertura progresiva con respiración',rx:'5 min',rest:'—',cue:'Relajar tensión en cada exhalación.',media:'./assets/motion/split-flex.svg'}
+    ]}
+   },
+   endurance:{
+    m:{id:'pm_'+idSuf,cat:'Activación',title:'Activación y Zancada',meta:'Cardio base',zones:'Tobillos, cadera y economía de movimiento.',items:[
+     {id:'i1_'+idSuf,n:'Movilidad de tobillos y rodillas',rx:'2 min',rest:'—',cue:'Empujes suaves sobre la punta del pie.',media:'./assets/motion/ankle-knee.svg'},
+     {id:'i2_'+idSuf,n:'Rebotes elásticos ligeros',rx:'3 x 20',rest:'45 s',cue:'Contacto breve y postura alta.',media:'./assets/motion/plyo-pogo.svg'}
+    ]},
+    n:{id:'pn_'+idSuf,cat:'Resistencia',title:'Sesión Aeróbica Continua',meta:'30-45 min',zones:'Capacidad aeróbica y ritmo constante.',items:[
+     {id:'i3_'+idSuf,n:'Rodaje continuo / Ciclismo Zona 2',rx:'35 min',rest:'—',cue:'Ritmo sostenible que permita hablar.',media:'./assets/motion/cycling-cardio.svg'},
+     {id:'i4_'+idSuf,n:'Puente de glúteo preventivo',rx:'3 x 15',rest:'40 s',cue:'Pausa de 2 s arriba.',media:'./assets/motion/glute-bridge.svg'}
+    ]},
+    s:{id:'ps_'+idSuf,cat:'Movilidad',title:'Descarga de Piernas',meta:'5 min',zones:'Gemelos, cadera e isquiotibiales.',items:[
+     {id:'i5_'+idSuf,n:'Balanceos y apertura suave de cadera',rx:'5 min',rest:'—',cue:'Soltar tensión post-sesión.',media:'./assets/motion/hip-mobility.svg'}
+    ]}
+   },
+   mobility:{
+    m:{id:'pm_'+idSuf,cat:'Movilidad',title:'Movilidad Articular Diaria',meta:'15 min',zones:'Columna, hombros y cadera.',items:[
+     {id:'i1_'+idSuf,n:'Círculos escapulares y hombros',rx:'3 min',rest:'—',cue:'Rango amplio sin dolor.',media:'./assets/motion/shoulder-scapula.svg'},
+     {id:'i2_'+idSuf,n:'Cadera y balanceos controlados',rx:'4 min',rest:'—',cue:'Fluidez en todos los planos.',media:'./assets/motion/hip-mobility.svg'}
+    ]},
+    n:{id:'pn_'+idSuf,cat:'Core',title:'Estabilidad Suave',meta:'10 min',zones:'Core profundo y postura.',items:[
+     {id:'i3_'+idSuf,n:'Control de zona media',rx:'3 x 30 s',rest:'40 s',cue:'Respiración abdominal constante.',media:'./assets/motion/hollow-core.svg'}
+    ]},
+    s:{id:'ps_'+idSuf,cat:'Movilidad',title:'Relajación y Flexibilidad',meta:'8 min',zones:'Descarga general antes de dormir.',items:[
+     {id:'i4_'+idSuf,n:'Estiramiento pasivo guiado',rx:'8 min',rest:'—',cue:'Inhala 4 s, exhala 6-8 s.',media:'./assets/motion/split-flex.svg'}
+    ]}
+   }
+  };
+  const ch=starters[preset]||starters.strength;
+  if(useM){protocols.push(ch.m);mIds.push(ch.m.id);mLabel=ch.m.title}
+  if(useN){protocols.push(ch.n);nIds.push(ch.n.id);nLabel=ch.n.title}
+  if(useS){protocols.push(ch.s);sIds.push(ch.s.id);sLabel=ch.s.title}
+ }
+
+ const weightKg=Number(o.wt)>20?Number(o.wt):70;
+ const heightM=Number(o.ht)>1&&Number(o.ht)<2.5?Number(o.ht):1.72;
+ const targetKg=Number(o.tg)>20?Number(o.tg):weightKg;
+ const dailyKcal=Number(o.kc)>=1000?Math.round(Number(o.kc)):2200;
+ const protG=Math.round(weightKg*1.8);
+ const fatG=Math.round(dailyKcal*0.27/9);
+ const carbG=Math.max(80,Math.round((dailyKcal-protG*4-fatG*9)/4));
+
+ const weekPlan=TRN_DAY_ORDER.map(d=>{
+  if(!activeSet.has(d)){
+   return {d,morning:'Descanso y recuperación',night:'',sleep:useS?sLabel:'',nutType:'descanso',mProts:[],nProts:[],sProts:useS?sIds.slice():[],rest:true};
+  }
+  return {d,morning:mLabel,night:nLabel,sleep:sLabel,nutType:(useM&&useN)?'doble':'unica',mProts:mIds.slice(),nProts:nIds.slice(),sProts:sIds.slice(),rest:false};
+ });
+
+ const span=Math.max(1,Math.ceil(weeks/3));
+ return {
+  id:'plan-'+idSuf,
+  name,subtitle,startDate,endDate,weeks,manualWeek:0,customBuilt:true,
+  profile:{
+   heightM,weightKg,annualTargetKg:targetKg,
+   cycleGainTarget:targetKg===weightKg?'Mantenimiento / recomposición':('Meta: '+targetKg+' kg'),
+   morningSlot:'Mañana (configurable)',nightSlot:'Tarde / Noche (configurable)',
+   equipment:'Configurable según tu espacio y equipo.',
+   restRule:'Días sin marcar quedan como recuperación.'
+  },
+  goals:[],
+  weekPlan,
+  macro:[
+   {id:'mc1_'+idSuf,sem:'Sem 1 – '+Math.min(weeks,span),dates:'Fase 1',hs:'Adaptación',acro:'Técnica base',camp:'Consistencia',legs:'Progresión inicial'},
+   {id:'mc2_'+idSuf,sem:'Sem '+Math.min(weeks,span+1)+' – '+Math.min(weeks,span*2),dates:'Fase 2',hs:'Volumen / carga',acro:'Control',camp:'Subir marcas',legs:'Consolidación'},
+   {id:'mc3_'+idSuf,sem:'Sem '+Math.min(weeks,span*2+1)+' – '+weeks,dates:'Fase 3',hs:'Pico y cierre',acro:'Fluidez',camp:'Meta del ciclo',legs:'Evaluación final'}
+  ],
+  protocols,
+  nutritionDays:[
+   {id:'nd1_'+idSuf,type:'doble',label:'Día de alta demanda',sub:'Doble sesión',kcal:dailyKcal+200,p:protG,c:carbG+50,g:fatG,strat:'Prioriza carbohidratos alrededor del entrenamiento.'},
+   {id:'nd2_'+idSuf,type:'unica',label:'Día de entrenamiento',sub:'Sesión principal',kcal:dailyKcal,p:protG,c:carbG,g:fatG,strat:'Proteína repartida y buena hidratación.'},
+   {id:'nd3_'+idSuf,type:'descanso',label:'Día de recuperación',sub:'Descanso activo',kcal:Math.max(1400,dailyKcal-150),p:protG,c:Math.max(80,carbG-35),g:fatG,strat:'Mantén proteína alta para recuperar.'}
+  ],
+  calorieLadder:[
+   {id:'cl1_'+idSuf,kg:weightKg,tag:'Inicio',kcal:dailyKcal,p:protG,c:carbG,g:fatG,fase:'Fase inicial'}
+  ],
+  audit:[
+   {id:'au1_'+idSuf,ind:'Adherencia semanal (%)',base:'0%',s2:'',s4:'',s6:'',s8:'',s10:'',meta:'85%+'}
+  ]
+ };
+}
+
 const TRN_MOTION_CAT=[
  {id:'wrist-mobility',label:'Muñecas en cuatro apoyos',cat:'Calentamiento',file:'./assets/motion/wrist-mobility.svg'},
  {id:'elbow-lean',label:'Inclinación frontal (Lean)',cat:'Empuje',file:'./assets/motion/elbow-lean.svg'},
@@ -358,24 +504,32 @@ function renderTrnHoy(cy,wk,ph){
 
  const dayBtns=TRN_DAY_ORDER.map(d=>`<button type="button" class="sg${d===dayIdx?' on':''}" data-a="trnDay" data-d="${d}">${TRN_DAY_SHORT[d]}${d===new Date().getDay()?' · Hoy':''}</button>`).join('');
 
+ const totalDoneDay=blocks.reduce((s,b)=>s+b.items.filter(it=>log.ck[it.key]).length,0);
  const blockCards=blocks.map(b=>{
   const bDone=b.items.filter(it=>log.ck[it.key]).length;
   const bTot=b.items.length;
   const allDone=bTot>0&&bDone===bTot;
   const cat=trnBlockCategory(b);
-  if(!bTot){
+  const slotPids=b.slotKey==='m'?wp.mProts:(b.slotKey==='n'?wp.nProts:wp.sProts);
+  const hasSlotProt=Array.isArray(slotPids)&&slotPids.length>0;
+  if(!bTot&&!hasSlotProt){
    return `<section class="trn-bento-card trn-cat-rest trn-rest-card">
     <div class="trn-blk-hd" style="margin-bottom:8px;padding-bottom:8px">
      <div>
       <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(cat.label)} · ${esc(b.slotTime)}</span>
       <h2 class="trn-blk-title">${esc(b.slotName)}</h2>
      </div>
-     <span class="st-txt st-idle">Recuperación</span>
+     <div class="row-nowrap" style="gap:6px">
+      <button type="button" class="btn-s" data-a="trnSlotAddEx" data-slot="${b.slotKey}" data-d="${dayIdx}">${IC.plus}<span>Añadir ejercicio</span></button>
+      <span class="st-txt st-idle">Recuperación</span>
+     </div>
     </div>
     <p class="trn-blk-sub" style="margin:0">${esc(b.summary||'Sin sesión programada.')}</p>
    </section>`;
   }
-  const rows=b.items.map(it=>{
+  const visibleItems=ui.trHideDone?b.items.filter(it=>!log.ck[it.key]):b.items;
+  const hiddenInBlock=bTot-visibleItems.length;
+  const rows=visibleItems.map(it=>{
    const on=!!log.ck[it.key];
    const hasRest=it.rest&&it.rest!=='—';
    const hasMedia=!!it.media;
@@ -396,6 +550,9 @@ function renderTrnHoy(cy,wk,ph){
     </div>
    </div>`;
   }).join('');
+  const listContent=rows||(bTot===0
+   ?`<div class="trn-block-empty"><span>Bloque listo desde cero. Añade tu primer ejercicio con su imagen de referencia.</span><button type="button" class="btn-s" data-a="trnSlotAddEx" data-slot="${b.slotKey}" data-d="${dayIdx}">${IC.plus}<span>Añadir ejercicio</span></button></div>`
+   :`<div class="trn-block-empty"><span>Bloque completado (${hiddenInBlock} ${hiddenInBlock===1?'ejercicio oculto':'ejercicios ocultos'}).</span><button type="button" class="btn-s" data-a="trnHideDone">Mostrar completados</button></div>`);
   return `<section class="trn-bento-card trn-cat-${cat.key}">
    <div class="trn-blk-hd">
     <div class="grow" style="min-width:0">
@@ -405,10 +562,11 @@ function renderTrnHoy(cy,wk,ph){
     </div>
     <div class="row-nowrap" style="gap:8px;flex-shrink:0">
      <span class="mono ${allDone?'st-done':'sec'}" style="font-size:12px;font-weight:600">${bDone}/${bTot}</span>
-     <button type="button" class="btn-s${allDone?' on':''}" data-a="trnSlotAll" data-slot="${b.slotKey}" data-d="${dayIdx}">${allDone?'Listo':'Completar bloque'}</button>
+     <button type="button" class="btn-s" data-a="trnSlotAddEx" data-slot="${b.slotKey}" data-d="${dayIdx}" title="Añadir ejercicio a este bloque">${IC.plus}<span>Ejercicio</span></button>
+     ${bTot?`<button type="button" class="btn-s${allDone?' on':''}" data-a="trnSlotAll" data-slot="${b.slotKey}" data-d="${dayIdx}">${allDone?'Listo':'Completar bloque'}</button>`:''}
     </div>
    </div>
-   <div class="trn-ex-list">${rows}</div>
+   <div class="trn-ex-list">${listContent}</div>
   </section>`;
  }).join('');
 
@@ -454,9 +612,16 @@ function renderTrnHoy(cy,wk,ph){
   <textarea class="sm" data-i="trnNote" placeholder="Sensaciones de energía, calidad técnica, marcas logradas o notas de recuperación…">${esc(log.note||'')}</textarea>
  </section>`;
 
+ const hideBtnLbl=ui.trHideDone?('Mostrar completados'+(totalDoneDay?' ('+totalDoneDay+')':'')):('Ocultar completados'+(totalDoneDay?' ('+totalDoneDay+')':''));
  return `<div class="seg">${dayBtns}</div>
- ${!isTodayDay?`<p class="sec" style="font-size:12px;margin:-4px 0 12px">Previsualizando ${TRN_DAY_NAMES[dayIdx]}. Los checks marcados se guardan en el registro de hoy (${today}).</p>`:''}
- <div class="trn-bento-session">
+ <div class="trn-toolbar">
+  <div class="trn-toolbar-group">
+   <button type="button" class="btn-s${ui.trHideDone?' on':''}" data-a="trnHideDone">${esc(hideBtnLbl)}</button>
+   <button type="button" class="btn-s${ui.trCompact?' on':''}" data-a="trnToggleCompact">${IC.img}<span>${ui.trCompact?'Mostrar descripciones':'Modo visual (menos texto)'}</span></button>
+  </div>
+  ${!isTodayDay?`<span class="sec" style="font-size:12px">Previsualizando ${TRN_DAY_NAMES[dayIdx]} · checks guardados en ${today}</span>`:''}
+ </div>
+ <div class="trn-bento-session${ui.trCompact?' trn-compact':''}">
   <div class="trn-bento-col">${blockCards}</div>
   <aside class="trn-bento-col">${phaseCard}${nutCard}${noteCard}</aside>
  </div>`;
@@ -466,27 +631,35 @@ function renderTrnObjetivos(cy,wk,ph){
  const flt=ui.trgF||'';
  const cats=[''].concat(TRN_GOAL_CATS);
  const fltSeg=cats.map(c=>`<button type="button" class="sg${flt===c?' on':''}" data-a="trnGoalFlt" data-c="${esc(c)}">${c||'Todos'}</button>`).join('');
- const goals=cy.goals.filter(g=>!flt||clean(g.cat)===flt);
+ let goals=cy.goals.filter(g=>!flt||clean(g.cat)===flt);
+ const isGoalDone=g=>clean(g.status)==='Logrado'||trnGoalPct(g)>=100;
+ const doneGoals=goals.filter(isGoalDone).length;
+ if(ui.trHideGoalsDone)goals=goals.filter(g=>!isGoalDone(g));
 
  const goalCards=goals.map(g=>{
   const pct=trnGoalPct(g);
   const cat=trnCatTheme(g.cat+' '+g.title);
+  const gImg=trnResolveMedia(g.media);
   const ledTone=g.status==='Logrado'?'ok':(g.status==='En curso'?'ok':(g.status==='Próximo'?'warn':'idle'));
   const stTone=g.status==='Logrado'?'done':(g.status==='En curso'?'active':(g.status==='Próximo'?'warn':'idle'));
   return `<article class="trn-goal-card trn-cat-${cat.key}">
    <div class="row-nowrap" style="justify-content:space-between;align-items:flex-start;gap:10px">
-    <div class="grow" style="min-width:0">
-     <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(clean(g.cat))} · ${esc(clean(g.horizon||'Próximo ciclo'))}</span>
-     <div class="trn-goal-hd" style="margin-top:4px">
-      <span class="item-title">${esc(clean(g.title))}</span>
-     </div>
-     <div class="meta-line" style="margin-top:4px">
-      <span class="trn-led trn-led-${ledTone}" style="width:7px;height:7px" aria-hidden="true"></span>
-      <span class="st-txt st-${stTone}">${esc(clean(g.status))}</span>
+    <div class="trn-prot-title-wrap grow">
+     ${gImg?`<button type="button" class="ref-thumb is-goal" data-a="refImgView" data-scope="goal" data-id="${esc(g.id)}" aria-label="Ver imagen de ${esc(clean(g.title))}"><img src="${esc(gImg)}" alt="Referencia de ${esc(clean(g.title))}" loading="lazy"><span class="trn-media-zoom">Ver</span></button>`:''}
+     <div class="grow" style="min-width:0">
+      <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(clean(g.cat))} · ${esc(clean(g.horizon||'Próximo ciclo'))}</span>
+      <div class="trn-goal-hd" style="margin-top:4px">
+       <span class="item-title">${esc(clean(g.title))}</span>
+      </div>
+      <div class="meta-line" style="margin-top:4px">
+       <span class="trn-led trn-led-${ledTone}" style="width:7px;height:7px" aria-hidden="true"></span>
+       <span class="st-txt st-${stTone}">${esc(clean(g.status))}</span>
+      </div>
      </div>
     </div>
     <div class="row-nowrap" style="gap:6px">
      <span class="mono trn-goal-pct" data-tg-pct="${esc(g.id)}">${pct}%</span>
+     <button type="button" class="ib${gImg?' on':''}" data-a="refImgEdit" data-scope="goal" data-id="${esc(g.id)}" aria-label="Imagen de referencia para ${esc(clean(g.title))}" title="Imagen de referencia">${IC.img}</button>
      <button type="button" class="ib" data-a="trnGoalEdit" data-id="${esc(g.id)}" aria-label="Editar objetivo ${esc(clean(g.title))}">${IC.edit}</button>
      <button type="button" class="ib" data-a="trnGoalDel" data-id="${esc(g.id)}" aria-label="Eliminar objetivo ${esc(clean(g.title))}">${IC.x}</button>
     </div>
@@ -582,7 +755,8 @@ function renderTrnObjetivos(cy,wk,ph){
  </div>
  <button type="button" class="btn-s" data-a="trnMacAdd" style="margin-top:10px">${IC.plus}<span>Añadir bloque de semanas</span></button>`;
 
- const achieved=cy.goals.filter(g=>trnGoalPct(g)>=100).length;
+ const achieved=cy.goals.filter(isGoalDone).length;
+ const hideGoalsLbl=ui.trHideGoalsDone?(doneGoals>0?`Mostrar logrados (${doneGoals})`:'Mostrar logrados'):(doneGoals>0?`Ocultar logrados (${doneGoals})`:'Ocultar logrados');
  return `<section class="trn-bento-card trn-no-bar" style="margin-bottom:14px">
   <div class="trn-blk-hd">
    <div>
@@ -592,8 +766,11 @@ function renderTrnObjetivos(cy,wk,ph){
    </div>
    <span class="mono" style="font-size:12.5px;font-weight:600;color:var(--ok)">${achieved}/${cy.goals.length} logrados</span>
   </div>
-  <div class="seg" style="margin-bottom:14px">${fltSeg}</div>
-  <div class="trn-goals-grid">${goalCards}</div>
+  <div class="trn-toolbar" style="margin-top:0">
+   <div class="seg" style="margin-bottom:0">${fltSeg}</div>
+   <button type="button" class="btn-s${ui.trHideGoalsDone?' on':''}" data-a="trnHideGoalsDone">${esc(hideGoalsLbl)}</button>
+  </div>
+  <div class="trn-goals-grid">${goalCards||(cy.goals.length&&ui.trHideGoalsDone?'<p class="empty">Todos los objetivos logrados están ocultos. Pulsa «Mostrar logrados» para verlos.</p>':'<p class="empty">Sin objetivos en esta categoría. Pulsa «Nuevo objetivo» para crear el primero.</p>')}</div>
  </section>
  <section class="trn-bento-card trn-no-bar" style="margin-bottom:14px">
   <div class="trn-blk-hd">
@@ -730,22 +907,33 @@ function renderTrnProtocolos(cy){
      </div>
     </div>`;
    }).join('');
+   const pImg=trnResolveMedia(pr.media);
    return `<article class="trn-bento-card trn-cat-${theme.key}" style="margin-bottom:10px">
     <div class="trn-blk-hd">
-     <div class="grow" style="min-width:0">
-      <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(theme.label)} · ${esc(clean(pr.meta))}</span>
-      <h3 class="trn-blk-title" style="font-size:15px">${esc(clean(pr.title))}</h3>
-      ${pr.zones?`<p class="trn-blk-sub">${esc(clean(pr.zones))}</p>`:''}
+     <div class="trn-prot-title-wrap grow">
+      ${pImg?`<button type="button" class="ref-thumb is-prot" data-a="refImgView" data-scope="prot" data-pid="${esc(pr.id)}" aria-label="Ver imagen de referencia de ${esc(clean(pr.title))}"><img src="${esc(pImg)}" alt="Referencia de ${esc(clean(pr.title))}" loading="lazy"><span class="trn-media-zoom">Ver</span></button>`:''}
+      <div class="grow" style="min-width:0">
+       <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(theme.label)} · ${esc(clean(pr.meta))}</span>
+       <h3 class="trn-blk-title" style="font-size:15px">${esc(clean(pr.title))}</h3>
+       ${pr.zones?`<p class="trn-blk-sub">${esc(clean(pr.zones))}</p>`:''}
+      </div>
      </div>
-     <button type="button" class="btn-s" data-a="trnPEd" data-id="${esc(pr.id)}">${IC.edit}<span>Editar</span></button>
+     <div class="row-nowrap" style="gap:6px;flex-shrink:0">
+      <button type="button" class="btn-s${pImg?' on':''}" data-a="refImgEdit" data-scope="prot" data-pid="${esc(pr.id)}" title="Imagen de referencia del bloque">${IC.img}<span>${pImg?'Imagen':'+ Imagen'}</span></button>
+      <button type="button" class="btn-s" data-a="trnPEd" data-id="${esc(pr.id)}">${IC.edit}<span>Editar</span></button>
+     </div>
     </div>
-    <div class="trn-ex-list">${rows}</div>
+    <div class="trn-ex-list">${rows||`<div class="trn-block-empty"><span>Sin ejercicios en este protocolo todavía.</span><button type="button" class="btn-s" data-a="trnPIAdd" data-pid="${esc(pr.id)}">${IC.plus}<span>Añadir ejercicio</span></button></div>`}</div>
    </article>`;
   }).join('');
   return acc('trn-cat-'+cat,'layers',cat,prots.length+(prots.length===1?' protocolo':' protocolos'),body);
  }).join('');
 
- return `${groups}
+ return `<div class="trn-toolbar" style="margin-top:0">
+  <span class="sec" style="font-size:12px">Cada protocolo y cada ejercicio admite su propia imagen o GIF de referencia.</span>
+  <button type="button" class="btn-s${ui.trCompact?' on':''}" data-a="trnToggleCompact">${IC.img}<span>${ui.trCompact?'Mostrar descripciones':'Modo visual (menos texto)'}</span></button>
+ </div>
+ <div class="${ui.trCompact?'trn-compact':''}">${groups}</div>
  <button type="button" class="btn-s" data-a="trnPAdd" style="width:100%;margin-top:4px">${IC.plus}<span>Crear nuevo protocolo personalizado</span></button>`;
 }
 
@@ -878,10 +1066,21 @@ V.trn=()=>{
     <option value="0"${!cy.manualWeek?' selected':''}>Auto (S${trnAutoWeek(cy.startDate,today,cy.weeks)})</option>
     ${wkOpts}
    </select>
+   <button type="button" class="btn-s" data-a="openTrnSetup">${IC.plus}<span>Crear desde cero</span></button>
    <button type="button" class="btn-s" data-a="openAiFill" data-target="entrenamiento">${IC.spark}<span>Rellenar con IA</span></button>
    <button type="button" class="btn-s" data-a="openModal" data-m="cfgTrn">${IC.sliders}<span>Configurar plan</span></button>
   </div>
  </div>
+ ${cy.id==='ciclo-base'&&!ui.trBaseDismissed?`<div class="trn-setup-banner">
+  <div>
+   <strong>Plantilla base neutral lista para adaptar</strong>
+   <span>Configura tu propia rutina desde cero eligiendo tus días, horarios, ejercicios e imágenes de referencia.</span>
+  </div>
+  <div class="row-nowrap" style="gap:8px">
+   <button type="button" class="btn" data-a="openTrnSetup">${IC.plus}<span>Configurar desde cero</span></button>
+   <button type="button" class="ib" data-a="trnDismissBase" aria-label="Ocultar aviso">${IC.x}</button>
+  </div>
+ </div>`:''}
  <div class="trn-bento-kpis">
   <div class="trn-bento-tile" style="--cat-color:var(--cat-push)">
    <div class="trn-bento-tile-hd"><span class="trn-bento-lbl">Ciclo activo</span><span class="mono" style="font-size:11px;color:var(--cat-push)">Bloque ${ph.legCode}</span></div>
@@ -954,8 +1153,11 @@ function renderTrnModal(m,hd){
     <label class="field"><span class="field-lbl">Horario noches</span><input data-i="trnProf" data-f="nightSlot" value="${esc(clean(cy.profile.nightSlot))}"></label>
    </div>
    <div style="border-top:1px solid var(--border);padding-top:12px">
-    <div class="field-lbl" style="margin-bottom:8px">Guías visuales en movimiento</div>
-    <button type="button" class="btn-s" data-a="trnHydrateAll" style="width:100%">${IC.img}<span>Auto-asignar animaciones a toda la rutina</span></button>
+    <div class="field-lbl" style="margin-bottom:8px">Guías visuales y configuración inicial</div>
+    <div class="grid-2">
+     <button type="button" class="btn-s" data-a="trnHydrateAll">${IC.img}<span>Auto-asignar animaciones</span></button>
+     <button type="button" class="btn-s" data-a="openTrnSetup">${IC.plus}<span>Crear plan desde cero</span></button>
+    </div>
    </div>
    <div style="border-top:1px solid var(--border);padding-top:12px">
     <div class="field-lbl" style="margin-bottom:8px">Tus ciclos de entrenamiento (${T.cycles.length})</div>
@@ -1041,6 +1243,49 @@ function renderTrnModal(m,hd){
    <button type="button" class="btn" data-a="closeModal">Listo</button>
   </div>`;
  }
+ if(m==='setupTrn'){
+  const activeDays=Array.isArray(ui.stDays)&&ui.stDays.length?ui.stDays:[1,3,5];
+  const dayChips=TRN_DAY_ORDER.map(d=>`<button type="button" class="sg${activeDays.includes(d)?' on':''}" data-a="trnSetupDay" data-d="${d}">${TRN_DAY_SHORT[d]}</button>`).join('');
+  return `${hd('Configurar mi plan desde cero')}<div class="modal-bd">
+   <p class="sec" style="margin:0 0 12px;font-size:12.5px">Crea una rutina 100% tuya adaptada a tus días, horarios y objetivos. Tus ciclos anteriores no se borran y puedes alternar entre ellos cuando quieras.</p>
+   <label class="field"><span class="field-lbl">Nombre de tu plan</span><input id="stName" value="${esc(ui.stDraftName||'')}" placeholder="Ej. Mi Rutina de Fuerza, Entreno en Casa, Plan 10K"></label>
+   <label class="field"><span class="field-lbl">Enfoque u objetivo principal</span><input id="stSub" value="${esc(ui.stDraftSub||'')}" placeholder="Ej. Ganar masa muscular, constancia, movilidad o resistencia"></label>
+   <div class="grid-3">
+    <label class="field"><span class="field-lbl">Punto de partida</span><select id="stPreset">
+     <option value="blank"${(!ui.stDraftPreset||ui.stDraftPreset==='blank')?' selected':''}>En blanco (0 ejercicios)</option>
+     <option value="strength"${ui.stDraftPreset==='strength'?' selected':''}>Base Fuerza / Gym</option>
+     <option value="calisthenics"${ui.stDraftPreset==='calisthenics'?' selected':''}>Base Calistenia</option>
+     <option value="endurance"${ui.stDraftPreset==='endurance'?' selected':''}>Base Resistencia / Cardio</option>
+     <option value="mobility"${ui.stDraftPreset==='mobility'?' selected':''}>Base Movilidad / Salud</option>
+    </select></label>
+    <label class="field"><span class="field-lbl">Fecha de inicio</span><input id="stStart" type="date" value="${esc(ui.stDraftStart||today)}"></label>
+    <label class="field"><span class="field-lbl">Semanas</span><input id="stWeeks" type="number" min="1" max="52" value="${ui.stDraftWeeks||8}"></label>
+   </div>
+   <div class="field">
+    <span class="field-lbl">¿Qué días entrenas? (los demás quedan como descanso)</span>
+    <div class="seg" style="margin-bottom:0">${dayChips}</div>
+   </div>
+   <div class="field">
+    <span class="field-lbl">Bloques diarios que vas a usar</span>
+    <div class="row" style="gap:14px;flex-wrap:wrap">
+     <label class="row"><input type="checkbox" id="stUseM"${ui.stDraftUseM!==false?' checked':''}><span>Mañana</span></label>
+     <label class="row"><input type="checkbox" id="stUseN"${ui.stDraftUseN?' checked':''}><span>Tarde / Noche</span></label>
+     <label class="row"><input type="checkbox" id="stUseS"${ui.stDraftUseS?' checked':''}><span>Movilidad / Cierre</span></label>
+    </div>
+   </div>
+   <div class="grid-2">
+    <label class="field"><span class="field-lbl">Peso actual (kg)</span><input id="stWeight" type="number" step="0.1" value="${ui.stDraftWeight||70}"></label>
+    <label class="field"><span class="field-lbl">Estatura (m)</span><input id="stHeight" type="number" step="0.01" value="${ui.stDraftHeight||1.72}"></label>
+   </div>
+   <div class="grid-2">
+    <label class="field" style="margin:0"><span class="field-lbl">Peso meta (kg)</span><input id="stTarget" type="number" step="0.1" value="${ui.stDraftTarget||70}"></label>
+    <label class="field" style="margin:0"><span class="field-lbl">Calorías objetivo (kcal)</span><input id="stKcal" type="number" step="50" value="${ui.stDraftKcal||2200}"></label>
+   </div>
+  </div><div class="modal-ft">
+   <button type="button" class="btn-s" data-a="closeModal">Cancelar</button>
+   <button type="button" class="btn" data-a="trnSetupSave">Crear mi plan</button>
+  </div>`;
+ }
  return '';
 }
 
@@ -1079,6 +1324,87 @@ const TRN_A={
  trnTab(d){ui.trv=d.v;render()},
  trnDay(d){ui.trd=Number(d.d);render()},
  trnGoDay(d){ui.trd=Number(d.d);ui.trv='hoy';render();window.scrollTo(0,0)},
+ trnHideDone(){ui.trHideDone=!ui.trHideDone;render()},
+ trnToggleCompact(){ui.trCompact=!ui.trCompact;render()},
+ trnHideGoalsDone(){ui.trHideGoalsDone=!ui.trHideGoalsDone;render()},
+ trnDismissBase(){ui.trBaseDismissed=true;render()},
+ openTrnSetup(){
+  ui.stDays=[1,3,5];
+  ui.stDraftName='';ui.stDraftSub='';ui.stDraftPreset='blank';
+  ui.stDraftStart=syncToday();ui.stDraftWeeks=8;
+  ui.stDraftUseM=true;ui.stDraftUseN=false;ui.stDraftUseS=false;
+  ui.stDraftWeight=70;ui.stDraftHeight=1.72;ui.stDraftTarget=70;ui.stDraftKcal=2200;
+  openModal('setupTrn');
+ },
+ trnSetupDay(d){
+  if($('#stName'))ui.stDraftName=$('#stName').value;
+  if($('#stSub'))ui.stDraftSub=$('#stSub').value;
+  if($('#stPreset'))ui.stDraftPreset=$('#stPreset').value;
+  if($('#stStart'))ui.stDraftStart=$('#stStart').value;
+  if($('#stWeeks'))ui.stDraftWeeks=parseInt($('#stWeeks').value)||8;
+  if($('#stUseM'))ui.stDraftUseM=$('#stUseM').checked;
+  if($('#stUseN'))ui.stDraftUseN=$('#stUseN').checked;
+  if($('#stUseS'))ui.stDraftUseS=$('#stUseS').checked;
+  if($('#stWeight'))ui.stDraftWeight=parseFloat($('#stWeight').value)||70;
+  if($('#stHeight'))ui.stDraftHeight=parseFloat($('#stHeight').value)||1.72;
+  if($('#stTarget'))ui.stDraftTarget=parseFloat($('#stTarget').value)||70;
+  if($('#stKcal'))ui.stDraftKcal=parseInt($('#stKcal').value)||2200;
+  const n=Number(d.d);
+  const cur=Array.isArray(ui.stDays)?ui.stDays.slice():[1,3,5];
+  if(cur.includes(n)){if(cur.length>1)ui.stDays=cur.filter(x=>x!==n)}
+  else ui.stDays=cur.concat(n);
+  renderModal();
+ },
+ trnSetupSave(){
+  const nm=($('#stName')?$('#stName').value:'').trim()||'Mi Plan de Entrenamiento';
+  const sub=($('#stSub')?$('#stSub').value:'').trim();
+  const preset=($('#stPreset')?$('#stPreset').value:'blank')||'blank';
+  const st=($('#stStart')?$('#stStart').value:'')||syncToday();
+  const wks=Math.max(1,Math.min(52,parseInt($('#stWeeks')?$('#stWeeks').value:8)||8));
+  const useM=$('#stUseM')?$('#stUseM').checked:true;
+  const useN=$('#stUseN')?$('#stUseN').checked:false;
+  const useS=$('#stUseS')?$('#stUseS').checked:false;
+  const wt=parseFloat($('#stWeight')?$('#stWeight').value:70)||70;
+  const ht=parseFloat($('#stHeight')?$('#stHeight').value:1.72)||1.72;
+  const tg=parseFloat($('#stTarget')?$('#stTarget').value:wt)||wt;
+  const kc=Math.max(1200,parseInt($('#stKcal')?$('#stKcal').value:2200)||2200);
+  const days=Array.isArray(ui.stDays)&&ui.stDays.length?ui.stDays.slice():[1,3,5];
+  const nc=trnBuildFromScratch({name:nm,subtitle:sub,preset,startDate:st,weeks:wks,activeDays:days,useM,useN,useS,wt,ht,tg,kc});
+  const T=TRN();
+  T.cycles.push(nc);
+  T.activeCycleId=nc.id;
+  ui.trv='hoy';
+  ui.trd=days[0];
+  lg('Entrenamiento: creó plan desde cero '+nc.name);
+  mark(1,today);closeModal();render();
+  toast('Plan personal creado y activado');
+ },
+ trnSlotAddEx(d){
+  const cy=curTrn(),dayIdx=Number(d.d),slotKey=d.slot;
+  const wp=cy.weekPlan.find(x=>x.d===dayIdx);
+  if(!wp)return;
+  const arrKey=slotKey==='m'?'mProts':(slotKey==='n'?'nProts':'sProts');
+  wp[arrKey]=Array.isArray(wp[arrKey])?wp[arrKey]:[];
+  let pid=wp[arrKey][0];
+  let pr=pid?trnProtById(cy,pid):null;
+  if(!pr){
+   pid='pr_'+slotKey+'_'+uid().slice(0,5);
+   const titleMap={m:'Bloque Mañana',n:'Bloque Noche',s:'Movilidad / Cierre'};
+   pr={id:pid,cat:titleMap[slotKey]||'Personalizado',title:titleMap[slotKey]||'Mi bloque',meta:'Personalizado',zones:'',items:[]};
+   cy.protocols.push(pr);
+   wp[arrKey].push(pid);
+   wp.rest=false;
+   if(slotKey==='m'&&(!wp.morning||/descanso|libre/i.test(wp.morning)))wp.morning=pr.title;
+   if(slotKey==='n'&&(!wp.night||/descanso|libre/i.test(wp.night)))wp.night=pr.title;
+   if(slotKey==='s'&&!wp.sleep)wp.sleep=pr.title;
+  }
+  const newItem={id:'pi'+uid(),n:'Nuevo ejercicio',rx:'3 x 10',rest:'60 s',cue:'',media:'./assets/motion/shoulder-scapula.svg'};
+  pr.items.push(newItem);
+  mark(1,today);
+  render();
+  ui.trEdItem={pid:pr.id,iid:newItem.id,media:newItem.media,mediaDisabled:false};
+  openModal('editTrnItem');
+ },
  trnCk(d){
   const log=trnDayLog(syncToday());
   log.ck[d.k]=!log.ck[d.k];
@@ -1102,9 +1428,10 @@ const TRN_A={
   const cy=curTrn();
   const title=($('#tgTitle')?$('#tgTitle').value:'').trim();
   if(!title){toast('Escribe un nombre para el objetivo');return}
+  const prev=d.id?cy.goals.find(g=>g.id===d.id):null;
   const obj={
    id:d.id||'tg'+uid(),
-   cat:$('#tgCat')?$('#tgCat').value:'Acrobacia',
+   cat:$('#tgCat')?$('#tgCat').value:'Fuerza',
    title:clean(title),
    dir:$('#tgDir')?$('#tgDir').value:'up',
    base:parseFloat($('#tgBase')?$('#tgBase').value:0)||0,
@@ -1113,7 +1440,8 @@ const TRN_A={
    unit:clean($('#tgUnit')?$('#tgUnit').value:''),
    horizon:clean($('#tgHor')?$('#tgHor').value:'Próximo ciclo'),
    status:$('#tgSt')?$('#tgSt').value:'En curso',
-   notes:clean($('#tgNotes')?$('#tgNotes').value:'')
+   notes:clean($('#tgNotes')?$('#tgNotes').value:''),
+   media:prev&&prev.media?prev.media:''
   };
   if(d.id){cy.goals=cy.goals.map(g=>g.id===d.id?obj:g);lg('Entrenamiento: actualizó objetivo '+obj.title)}
   else{cy.goals.unshift(obj);lg('Entrenamiento: creó objetivo '+obj.title)}
