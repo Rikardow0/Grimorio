@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" width="180" height="120" role="img" aria-label="REMO INVERTIDO">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#19192B"/>
+      <stop offset="100%" stop-color="#10101A"/>
+    </linearGradient>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+  <style>
+    .limb { stroke: #E2E6F3; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .limb-hi { stroke: #F472B6; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .limb-dim { stroke: #8B93B2; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .head { fill: #19192B; stroke: #E2E6F3; stroke-width: 3; }
+    .joint { fill: #F472B6; }
+    .arc { fill: none; stroke: #F472B6; stroke-width: 1.8; stroke-dasharray: 4 3; stroke-opacity: 0.72; stroke-linecap: round; }
+    .prop { fill: #25253A; stroke: #3E3E5E; stroke-width: 1.5; }
+    .tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.5px; font-weight: 700; letter-spacing: 0.08em; fill: #F472B6; opacity: 0.9; }
+    
+      .row-pull { transform-origin: 136px 95px; animation: rowLift 2.2s ease-in-out infinite; }
+      @keyframes rowLift {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(17deg); }
+      }
+    
+  </style>
+  <rect width="180" height="120" rx="8" fill="url(#bg)"/>
+  <rect width="180" height="120" rx="8" fill="url(#grid)"/>
+  <line x1="14" y1="98" x2="166" y2="98" stroke="#393958" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="0" y="0" width="180" height="2" fill="#F472B6" fill-opacity="0.65"/>
+  <text x="10" y="15" class="tag">REMO INVERTIDO</text>
+  
+      <line x1="36" y1="42" x2="112" y2="42" stroke="#53537A" stroke-width="4" stroke-linecap="round"/>
+      <line x1="42" y1="42" x2="42" y2="98" stroke="#3E3E5E" stroke-width="2.5"/>
+      <line x1="106" y1="42" x2="106" y2="98" stroke="#3E3E5E" stroke-width="2.5"/>
+      <g class="row-pull">
+        <line x1="136" y1="95" x2="98" y2="85" class="limb-dim"/>
+        <line x1="98" y1="85" x2="62" y2="75" class="limb-hi"/>
+        <line x1="68" y1="76" x2="72" y2="44" class="limb-hi"/>
+        <circle cx="50" cy="72" r="7" class="head"/>
+        <circle cx="72" cy="44" r="3.4" class="joint"/>
+        <circle cx="68" cy="76" r="3.4" class="joint"/>
+      </g>
+    
+</svg>

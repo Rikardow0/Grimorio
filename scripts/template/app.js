@@ -588,14 +588,19 @@ async function activateProfile(profileId,opts){
   S=n;
   D(today);
   ensureSeed();
+  const hydratedCloud=typeof trnHydrateAllCycles==='function'?trnHydrateAllCycles():0;
   const sc=profileScope();
   const {med,gen,mes,imgs:omitImgs,tbl,...rest}=S.core;
   const parts={core:rest,med:{med,gen},mes:{mes},tbl:{tbl}};
   Object.keys(parts).forEach(k=>{last[sc+':'+k]=JSON.stringify(parts[k])});
   Object.keys(S.days).forEach(dk=>{last[sc+':d:'+dk]=JSON.stringify(S.days[dk])});
-  dirty.core=false;
+  dirty.core=hydratedCloud>0;
+  if(hydratedCloud>0)delete last[sc+':core'];
   Object.keys(dirty.days).forEach(k=>{delete dirty.days[k]});
   saveLocal();
+  if(hydratedCloud>0&&!localOnly&&authSt.cloudReady){
+   setTimeout(()=>{void flush()},400);
+  }
  }else{
   let migrated=localParsed;
   if(!migrated&&profileId==='principal'){
@@ -604,6 +609,7 @@ async function activateProfile(profileId,opts){
   S=migrated||dflt();
   D(today);
   ensureSeed();
+  if(typeof trnHydrateAllCycles==='function')trnHydrateAllCycles();
   saveLocal();
   if(!localOnly&&authSt.cloudReady){
    dirty.core=true;
@@ -2248,7 +2254,7 @@ function renderModal(){
     </div>
    </div>
   </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
- }else if(m==='addTrnGoal'||m==='editTrnGoal'||m==='cfgTrn'){
+ }else if(m==='addTrnGoal'||m==='editTrnGoal'||m==='cfgTrn'||m==='editTrnItem'||m==='viewTrnMedia'){
   box.innerHTML=renderTrnModal(m,hd);
  }else if(m==='aiFill'){
   box.innerHTML=renderAiFillModal(hd);

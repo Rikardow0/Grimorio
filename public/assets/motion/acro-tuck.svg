@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" width="180" height="120" role="img" aria-label="ACROBACIA AEREA">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#19192B"/>
+      <stop offset="100%" stop-color="#10101A"/>
+    </linearGradient>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+  <style>
+    .limb { stroke: #E2E6F3; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .limb-hi { stroke: #F472B6; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .limb-dim { stroke: #8B93B2; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .head { fill: #19192B; stroke: #E2E6F3; stroke-width: 3; }
+    .joint { fill: #F472B6; }
+    .arc { fill: none; stroke: #F472B6; stroke-width: 1.8; stroke-dasharray: 4 3; stroke-opacity: 0.72; stroke-linecap: round; }
+    .prop { fill: #25253A; stroke: #3E3E5E; stroke-width: 1.5; }
+    .tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.5px; font-weight: 700; letter-spacing: 0.08em; fill: #F472B6; opacity: 0.9; }
+    
+      .flip { transform-origin: 90px 52px; animation: airFlip 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+      @keyframes airFlip {
+        0% { transform: translateY(20px) rotate(0deg); }
+        45% { transform: translateY(-10px) rotate(-190deg); }
+        100% { transform: translateY(20px) rotate(-360deg); }
+      }
+    
+  </style>
+  <rect width="180" height="120" rx="8" fill="url(#bg)"/>
+  <rect width="180" height="120" rx="8" fill="url(#grid)"/>
+  <line x1="14" y1="98" x2="166" y2="98" stroke="#393958" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="0" y="0" width="180" height="2" fill="#F472B6" fill-opacity="0.65"/>
+  <text x="10" y="15" class="tag">ACROBACIA AEREA</text>
+  
+      <path d="M 52 88 Q 90 18 128 88" class="arc"/>
+      <g class="flip">
+        <circle cx="90" cy="38" r="6.5" class="head"/>
+        <path d="M 90 45 Q 78 58 92 64 Q 106 60 100 48" class="limb-hi"/>
+        <circle cx="90" cy="54" r="3.2" class="joint"/>
+      </g>
+    
+</svg>

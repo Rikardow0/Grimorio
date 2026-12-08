@@ -2163,6 +2163,15 @@ body[data-auth="signedOut"] .shell {
   border-top: 1px solid rgba(255, 255, 255, 0.09);
   transition: background 150ms var(--ease), border-color 150ms var(--ease), opacity 150ms var(--ease);
 }
+.trn-spec-row.has-media {
+  grid-template-columns: auto 92px minmax(0, 1fr) auto;
+}
+.trn-spec-row.is-proto {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.trn-spec-row.is-proto.has-media {
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+}
 .trn-spec-row:hover {
   background: rgba(37, 37, 58, 0.72);
   border-color: rgba(255, 255, 255, 0.12);
@@ -2176,8 +2185,61 @@ body[data-auth="signedOut"] .shell {
   text-decoration: line-through;
   color: var(--text-sec);
 }
+.trn-media-thumb {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 62px;
+  padding: 0;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #10101a;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 150ms var(--ease), border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.trn-spec-row.is-proto .trn-media-thumb {
+  width: 82px;
+  height: 56px;
+}
+.trn-media-thumb:hover {
+  transform: translateY(-1px);
+  border-color: var(--cat-color, var(--accent-hi));
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.75);
+}
+.trn-media-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #10101a;
+}
+.trn-media-zoom {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(11, 11, 18, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  text-transform: uppercase;
+  pointer-events: none;
+}
 .trn-spec-body {
   min-width: 0;
+}
+.trn-ex-hd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 }
 .trn-ex-title {
   font-size: 14px;
@@ -2195,6 +2257,12 @@ body[data-auth="signedOut"] .shell {
   font-size: 12.5px;
   color: var(--text-sec);
   line-height: 1.5;
+}
+.trn-spec-side {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
 }
 .trn-spec-metrics {
   display: flex;
@@ -2234,6 +2302,116 @@ body[data-auth="signedOut"] .shell {
 }
 .trn-spec-cell.is-primary .trn-spec-val {
   color: var(--cat-color, var(--accent-hi));
+}
+.trn-ex-edit-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-mut);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.trn-ex-edit-btn:hover {
+  background: var(--surface-elevated-2);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--text);
+}
+
+/* Exercise Media Viewer & Editor Modal */
+.trn-media-stage {
+  position: relative;
+  width: 100%;
+  height: 176px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #141423;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.trn-media-stage.is-viewer {
+  height: 244px;
+}
+.trn-media-stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #141423;
+}
+.trn-media-empty {
+  padding: 22px 16px;
+  text-align: center;
+  color: var(--text-mut);
+  font-size: 12.5px;
+}
+.trn-media-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.trn-media-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--text-mut);
+  line-height: 1.45;
+}
+.trn-motion-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 224px;
+  overflow-y: auto;
+  padding: 4px 2px;
+  margin-top: 8px;
+}
+.trn-motion-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 7px;
+  background: rgba(15, 15, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-sec);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), background 140ms var(--ease);
+}
+.trn-motion-opt:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(31, 31, 48, 0.85);
+}
+.trn-motion-opt.on {
+  border-color: var(--accent-hi);
+  background: rgba(129, 108, 255, 0.14);
+  color: var(--text);
+}
+.trn-motion-opt img {
+  display: block;
+  width: 100%;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 5px;
+  background: #10101a;
+}
+.trn-motion-opt span {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* Side Bento Tiles: Phase Spec Grid + Nutrition Macros */
@@ -3105,20 +3283,42 @@ body[data-auth="signedOut"] .shell {
   .ex-rot-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .trn-spec-row {
+  .trn-spec-row,
+  .trn-spec-row.has-media {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 10px;
     padding: 12px;
   }
-  .trn-spec-metrics {
+  .trn-spec-row.is-proto,
+  .trn-spec-row.is-proto.has-media {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trn-spec-row.has-media .trn-media-thumb {
     grid-column: 1 / -1;
+    width: 100%;
+    height: 124px;
+    order: -1;
+  }
+  .trn-spec-side {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    padding-left: 44px;
+  }
+  .trn-spec-row.is-proto .trn-spec-side {
+    padding-left: 0;
+  }
+  .trn-spec-metrics {
     justify-content: flex-start;
     flex-wrap: wrap;
-    padding-left: 48px;
   }
   .trn-spec-cell {
     align-items: flex-start;
     min-width: 92px;
+  }
+  .trn-motion-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .trn-blk-hd { flex-direction: column; align-items: stretch; gap: 10px; }
   .trn-blk-hd > .row-nowrap { justify-content: space-between; }
@@ -3946,14 +4146,19 @@ async function activateProfile(profileId,opts){
   S=n;
   D(today);
   ensureSeed();
+  const hydratedCloud=typeof trnHydrateAllCycles==='function'?trnHydrateAllCycles():0;
   const sc=profileScope();
   const {med,gen,mes,imgs:omitImgs,tbl,...rest}=S.core;
   const parts={core:rest,med:{med,gen},mes:{mes},tbl:{tbl}};
   Object.keys(parts).forEach(k=>{last[sc+':'+k]=JSON.stringify(parts[k])});
   Object.keys(S.days).forEach(dk=>{last[sc+':d:'+dk]=JSON.stringify(S.days[dk])});
-  dirty.core=false;
+  dirty.core=hydratedCloud>0;
+  if(hydratedCloud>0)delete last[sc+':core'];
   Object.keys(dirty.days).forEach(k=>{delete dirty.days[k]});
   saveLocal();
+  if(hydratedCloud>0&&!localOnly&&authSt.cloudReady){
+   setTimeout(()=>{void flush()},400);
+  }
  }else{
   let migrated=localParsed;
   if(!migrated&&profileId==='principal'){
@@ -3962,6 +4167,7 @@ async function activateProfile(profileId,opts){
   S=migrated||dflt();
   D(today);
   ensureSeed();
+  if(typeof trnHydrateAllCycles==='function')trnHydrateAllCycles();
   saveLocal();
   if(!localOnly&&authSt.cloudReady){
    dirty.core=true;
@@ -5552,16 +5758,129 @@ function makeDefaultTrainingCycle(id,name,startDate,endDate){
  };
 }
 
+const TRN_MOTION_CAT=[
+ {id:'wrist-mobility',label:'Muñecas en cuatro apoyos',cat:'Calentamiento',file:'./assets/motion/wrist-mobility.svg'},
+ {id:'elbow-lean',label:'Inclinación frontal (Lean)',cat:'Empuje',file:'./assets/motion/elbow-lean.svg'},
+ {id:'shoulder-scapula',label:'Hombros y escápulas',cat:'Calentamiento',file:'./assets/motion/shoulder-scapula.svg'},
+ {id:'hollow-core',label:'Plancha hueca / Hollow',cat:'Core',file:'./assets/motion/hollow-core.svg'},
+ {id:'ankle-knee',label:'Tobillos y rodillas',cat:'Calentamiento',file:'./assets/motion/ankle-knee.svg'},
+ {id:'hip-mobility',label:'Cadera y balanceos',cat:'Movilidad',file:'./assets/motion/hip-mobility.svg'},
+ {id:'glute-bridge',label:'Puente de glúteo',cat:'Piernas',file:'./assets/motion/glute-bridge.svg'},
+ {id:'plyo-pogo',label:'Saltos pogo / Pliometría',cat:'Activación',file:'./assets/motion/plyo-pogo.svg'},
+ {id:'pike-pushup',label:'Pike Push-ups',cat:'Empuje',file:'./assets/motion/pike-pushup.svg'},
+ {id:'inverted-row',label:'Remos invertidos',cat:'Tracción',file:'./assets/motion/inverted-row.svg'},
+ {id:'planche-pushup',label:'Flexiones inclinadas',cat:'Empuje',file:'./assets/motion/planche-pushup.svg'},
+ {id:'chair-dips',label:'Fondos y compresión',cat:'Empuje',file:'./assets/motion/chair-dips.svg'},
+ {id:'wall-handstand',label:'Equilibrio invertido',cat:'Técnica',file:'./assets/motion/wall-handstand.svg'},
+ {id:'arm-balance',label:'Balance isométrico',cat:'Técnica',file:'./assets/motion/arm-balance.svg'},
+ {id:'dynamic-sweep',label:'Barrido y rotación',cat:'Técnica',file:'./assets/motion/dynamic-sweep.svg'},
+ {id:'acro-tuck',label:'Salto y giro acrobático',cat:'Técnica',file:'./assets/motion/acro-tuck.svg'},
+ {id:'v-up-core',label:'Compresión en V / Core',cat:'Core',file:'./assets/motion/v-up-core.svg'},
+ {id:'side-wipers',label:'Rotación lateral oblicuos',cat:'Core',file:'./assets/motion/side-wipers.svg'},
+ {id:'lower-squat',label:'Sentadilla / Piernas',cat:'Piernas',file:'./assets/motion/lower-squat.svg'},
+ {id:'calf-raise',label:'Gemelos y tibiales',cat:'Piernas',file:'./assets/motion/calf-raise.svg'},
+ {id:'split-flex',label:'Apertura y flexibilidad',cat:'Movilidad',file:'./assets/motion/split-flex.svg'},
+ {id:'cycling-cardio',label:'Ciclismo / Cardio',cat:'Resistencia',file:'./assets/motion/cycling-cardio.svg'}
+];
+const TRN_MOTION_MAP=Object.fromEntries(TRN_MOTION_CAT.map(m=>[m.id,m.file]));
+
+function trnNorm(s){
+ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+}
+function trnSuggestMotion(title,protTitle,protCat,cue){
+ const main=trnNorm(title);
+ const full=trnNorm((title||'')+' '+(protTitle||'')+' '+(protCat||'')+' '+(cue||''));
+ const pick=id=>TRN_MOTION_MAP[id]||'./assets/motion/shoulder-scapula.svg';
+ if(/munec|palma|dorso/.test(main))return pick('wrist-mobility');
+ if(/pike\s*push|push-?up.*elevad|hombro.*silla/.test(main))return pick('pike-pushup');
+ if(/pseudo\s*planche|flexion(es)?\s*(de\s*pecho|en\s*piso|inclinad|pseudo)/.test(main))return pick('planche-pushup');
+ if(/planche\s*lean|codos\s*y\s*biceps|biceps.*codo/.test(main))return pick('elbow-lean');
+ if(/fondo|dip/.test(main))return pick('chair-dips');
+ if(/remo|dominad|traccion|pull-?up|espalda/.test(main))return pick('inverted-row');
+ if(/handstand|invertid|parada|paradismo|shrug|toe\s*pull/.test(main))return pick('wall-handstand');
+ if(/freeze|balance.*brazo|sosten.*isometr/.test(main))return pick('arm-balance');
+ if(/barrido|campana|flare|vueltas/.test(main))return pick('dynamic-sweep');
+ if(/mortal|flip|acrobac|giro\s*aereo|salto\s*mortal/.test(main))return pick('acro-tuck');
+ if(/limpiaparabrisas|wiper|oblicu/.test(main))return pick('side-wipers');
+ if(/dragon\s*flag|v-?up|compresion.*(straddle|en\s*v)|elevacion(es)?\s*en\s*v/.test(main))return pick('v-up-core');
+ if(/hollow|plancha\s*(hueca|frontal)|activacion\s*central|dead\s*bug/.test(main))return pick('hollow-core');
+ if(/puente\s*de\s*gluteo|isquio|gluteo|peso\s*muerto|posterior/.test(main))return pick('glute-bridge');
+ if(/gemelo|talon|tibial|escalon/.test(main))return pick('calf-raise');
+ if(/pogo|reactiva|pulso\s*y\s*temperatura|trote|cuerda|pliometr|drop\s*jump/.test(main))return pick('plyo-pogo');
+ if(/tobillo|rodilla/.test(main))return pick('ankle-knee');
+ if(/patada|balistic|balanceo.*pierna|cadera\s*y\s*aductor/.test(main))return pick('hip-mobility');
+ if(/sentadilla|bulgara|sissy|cossack|pistol|cuadriceps|zancada/.test(main))return pick('lower-squat');
+ if(/ciclismo|cicla|bici|cardio|ruta/.test(main))return pick('cycling-cardio');
+ if(/split|pancake|apertura|flexibilidad|estiramiento|rana|movilidad\s*articular/.test(main))return pick('split-flex');
+ if(/hombro|escapul|articulacion|calentamiento|activacion/.test(main))return pick('shoulder-scapula');
+ if(/munec/.test(full))return pick('wrist-mobility');
+ if(/ciclismo|bici|cardio/.test(full))return pick('cycling-cardio');
+ if(/split|flexibilidad|movilidad|estiramiento|dormir/.test(full))return pick('split-flex');
+ if(/core|abdomen|oblicu|hollow/.test(full))return pick('hollow-core');
+ if(/pierna|inferior|sentadilla|cuadriceps/.test(full))return pick('lower-squat');
+ if(/traccion|espalda|remo|biceps/.test(full))return pick('inverted-row');
+ if(/empuje|hipertrofia|pecho|fuerza|principal\s*a/.test(full))return pick('planche-pushup');
+ if(/tecnica|principal\s*b|complemento/.test(full))return pick('arm-balance');
+ return pick('shoulder-scapula');
+}
+function trnResolveMedia(media){
+ const raw=String(media||'').trim();
+ if(!raw)return '';
+ if(raw.startsWith('local-img:')){
+  const key=raw.slice('local-img:'.length);
+  return (S&&S.core&&S.core.imgs&&S.core.imgs[key])||'';
+ }
+ if(raw.startsWith('./')||raw.startsWith('/')||raw.startsWith('https://')||raw.startsWith('http://')||raw.startsWith('data:image/')){
+  return raw;
+ }
+ return '';
+}
+function trnHydrateCycleMotion(cy,force){
+ if(!cy||!Array.isArray(cy.protocols))return 0;
+ let changed=0;
+ cy.protocols.forEach(pr=>{
+  if(!pr||!Array.isArray(pr.items))return;
+  pr.items.forEach(it=>{
+   if(!it)return;
+   if(!force&&it.mediaDisabled)return;
+   if(!force&&it.media&&String(it.media).trim())return;
+   const suggested=trnSuggestMotion(it.n,pr.title,pr.cat,it.cue);
+   if(it.media!==suggested||it.mediaDisabled){
+    it.media=suggested;
+    it.mediaDisabled=false;
+    changed++;
+   }
+  });
+ });
+ return changed;
+}
+function trnHydrateAllCycles(){
+ if(!S||!S.core||!S.core.trn||!Array.isArray(S.core.trn.cycles))return 0;
+ let total=0;
+ S.core.trn.cycles.forEach(cy=>{total+=trnHydrateCycleMotion(cy,false)});
+ return total;
+}
+function trnFindItem(cy,pid,iid){
+ if(!cy||!Array.isArray(cy.protocols))return null;
+ const pr=cy.protocols.find(p=>p.id===pid);
+ if(!pr||!Array.isArray(pr.items))return null;
+ const it=pr.items.find(x=>x.id===iid);
+ return it?{pr,it}:null;
+}
+
 function TRN(){
  if(!S.core.trn||!S.core.trn.cycles||!S.core.trn.cycles.length){
   const def=makeDefaultTrainingCycle();
+  trnHydrateCycleMotion(def,false);
   S.core.trn={activeCycleId:def.id,cycles:[def]};
  }
  return S.core.trn;
 }
 function curTrn(){
  const T=TRN();
- return T.cycles.find(c=>c.id===T.activeCycleId)||T.cycles[0];
+ const cy=T.cycles.find(c=>c.id===T.activeCycleId)||T.cycles[0];
+ trnHydrateCycleMotion(cy,false);
+ return cy;
 }
 function trnCurWeek(cy){
  return cy.manualWeek&&cy.manualWeek>=1?Math.min(cy.weeks||12,cy.manualWeek):trnAutoWeek(cy.startDate,today,cy.weeks||12);
@@ -5597,11 +5916,20 @@ function trnDayBlocks(cy,dayIdx,wk){
    const pr=trnProtById(cy,pid);
    const its=trnDayItemsForSlot(cy,pid,wk);
    its.forEach(it=>{
+    const subTxt=it.sub!==undefined&&it.sub!==null?clean(it.sub):(pr?clean(pr.title):'');
     items.push({
      key:cy.id+':'+dayIdx+':'+slotKey+':'+it.id,
-     protTitle:pr?clean(pr.title):'',
+     pid:pr?pr.id:pid,
+     iid:it.id,
+     protTitle:subTxt,
      protCat:pr?clean(pr.cat):'',
-     n:clean(it.n),rx:clean(it.rx),rest:clean(it.rest),cue:clean(it.cue)
+     n:clean(it.n),
+     rx:clean(it.rx),
+     rxLbl:clean(it.rxLbl)||'Series / Carga',
+     rest:clean(it.rest),
+     restLbl:clean(it.restLbl)||'Pausa',
+     cue:clean(it.cue),
+     media:trnResolveMedia(it.media)
     });
    });
   });
@@ -5687,16 +6015,21 @@ function renderTrnHoy(cy,wk,ph){
   const rows=b.items.map(it=>{
    const on=!!log.ck[it.key];
    const hasRest=it.rest&&it.rest!=='—';
-   return `<div class="trn-spec-row${on?' is-done':''}">
+   const hasMedia=!!it.media;
+   return `<div class="trn-spec-row${on?' is-done':''}${hasMedia?' has-media':''}">
     <button type="button" class="ck-btn${on?' on':''}" data-a="trnCk" data-k="${esc(it.key)}" aria-label="Marcar ${esc(it.n)}">${IC.check}</button>
+    ${hasMedia?`<button type="button" class="trn-media-thumb" data-a="trnMediaView" data-pid="${esc(it.pid)}" data-iid="${esc(it.iid)}" aria-label="Ver guía en movimiento de ${esc(it.n)}"><img src="${esc(it.media)}" alt="Demostración de ${esc(it.n)}" loading="lazy"><span class="trn-media-zoom">Ver</span></button>`:''}
     <div class="trn-spec-body">
      <div class="trn-ex-title">${esc(it.n)}</div>
      ${it.protTitle?`<div class="trn-ex-prot">${esc(it.protTitle)}</div>`:''}
      ${it.cue?`<p class="trn-ex-cue">${esc(it.cue)}</p>`:''}
     </div>
-    <div class="trn-spec-metrics">
-     ${it.rx?`<div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">Series / Carga</span><span class="trn-spec-val">${esc(it.rx)}</span></div>`:''}
-     ${hasRest?`<div class="trn-spec-cell"><span class="trn-spec-lbl">Pausa</span><span class="trn-spec-val">${esc(it.rest)}</span></div>`:''}
+    <div class="trn-spec-side">
+     <div class="trn-spec-metrics">
+      ${it.rx?`<div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">${esc(it.rxLbl)}</span><span class="trn-spec-val">${esc(it.rx)}</span></div>`:''}
+      ${hasRest?`<div class="trn-spec-cell"><span class="trn-spec-lbl">${esc(it.restLbl)}</span><span class="trn-spec-val">${esc(it.rest)}</span></div>`:''}
+     </div>
+     <button type="button" class="trn-ex-edit-btn" data-a="trnItemEdit" data-pid="${esc(it.pid)}" data-iid="${esc(it.iid)}" title="Editar texto e imagen" aria-label="Editar ${esc(it.n)}">${IC.edit}</button>
     </div>
    </div>`;
   }).join('');
@@ -5997,6 +6330,7 @@ function renderTrnProtocolos(cy){
      ${pr.items.map((it,idx)=>`<div class="fd-row">
       <div class="row-nowrap" style="margin-bottom:6px">
        <input data-i="trnPI" data-pid="${esc(pr.id)}" data-n="${idx}" data-f="n" value="${esc(clean(it.n))}" placeholder="Ejercicio">
+       <button type="button" class="btn-s" data-a="trnItemEdit" data-pid="${esc(pr.id)}" data-iid="${esc(it.id)}" title="Editar etiquetas y visual">${IC.img}<span>Visual</span></button>
        <button type="button" class="ib" data-a="trnPIDel" data-pid="${esc(pr.id)}" data-n="${idx}" aria-label="Quitar ejercicio">${IC.x}</button>
       </div>
       <div class="grid-2" style="margin-bottom:6px">
@@ -6013,14 +6347,23 @@ function renderTrnProtocolos(cy){
    }
    const rows=pr.items.map(it=>{
     const hasRest=it.rest&&it.rest!=='—';
-    return `<div class="trn-spec-row" style="grid-template-columns:minmax(0,1fr) auto">
+    const mSrc=trnResolveMedia(it.media);
+    const rxLbl=clean(it.rxLbl)||'Series / Carga';
+    const restLbl=clean(it.restLbl)||'Pausa';
+    const subTxt=it.sub!==undefined&&it.sub!==null&&String(it.sub).trim()!==''?clean(it.sub):'';
+    return `<div class="trn-spec-row is-proto${mSrc?' has-media':''}">
+     ${mSrc?`<button type="button" class="trn-media-thumb" data-a="trnMediaView" data-pid="${esc(pr.id)}" data-iid="${esc(it.id)}" aria-label="Ver guía en movimiento de ${esc(clean(it.n))}"><img src="${esc(mSrc)}" alt="Demostración de ${esc(clean(it.n))}" loading="lazy"><span class="trn-media-zoom">Ver</span></button>`:''}
      <div class="trn-spec-body">
       <div class="trn-ex-title">${esc(clean(it.n))}</div>
+      ${subTxt?`<div class="trn-ex-prot">${esc(subTxt)}</div>`:''}
       ${it.cue?`<p class="trn-ex-cue" style="margin-top:4px">${esc(clean(it.cue))}</p>`:''}
      </div>
-     <div class="trn-spec-metrics">
-      ${it.rx?`<div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">Series / Carga</span><span class="trn-spec-val">${esc(clean(it.rx))}</span></div>`:''}
-      ${hasRest?`<div class="trn-spec-cell"><span class="trn-spec-lbl">Pausa</span><span class="trn-spec-val">${esc(clean(it.rest))}</span></div>`:''}
+     <div class="trn-spec-side">
+      <div class="trn-spec-metrics">
+       ${it.rx?`<div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">${esc(rxLbl)}</span><span class="trn-spec-val">${esc(clean(it.rx))}</span></div>`:''}
+       ${hasRest?`<div class="trn-spec-cell"><span class="trn-spec-lbl">${esc(restLbl)}</span><span class="trn-spec-val">${esc(clean(it.rest))}</span></div>`:''}
+      </div>
+      <button type="button" class="trn-ex-edit-btn" data-a="trnItemEdit" data-pid="${esc(pr.id)}" data-iid="${esc(it.id)}" title="Editar texto e imagen" aria-label="Editar ${esc(clean(it.n))}">${IC.edit}</button>
      </div>
     </div>`;
    }).join('');
@@ -6248,6 +6591,10 @@ function renderTrnModal(m,hd){
     <label class="field"><span class="field-lbl">Horario noches</span><input data-i="trnProf" data-f="nightSlot" value="${esc(clean(cy.profile.nightSlot))}"></label>
    </div>
    <div style="border-top:1px solid var(--border);padding-top:12px">
+    <div class="field-lbl" style="margin-bottom:8px">Guías visuales en movimiento</div>
+    <button type="button" class="btn-s" data-a="trnHydrateAll" style="width:100%">${IC.img}<span>Auto-asignar animaciones a toda la rutina</span></button>
+   </div>
+   <div style="border-top:1px solid var(--border);padding-top:12px">
     <div class="field-lbl" style="margin-bottom:8px">Tus ciclos de entrenamiento (${T.cycles.length})</div>
     <div class="prof-list">${cyRows}</div>
    </div>
@@ -6261,6 +6608,75 @@ function renderTrnModal(m,hd){
     <button type="button" class="btn" data-a="trnCycleAdd" style="width:100%">${IC.plus}<span>Crear y activar próximo ciclo</span></button>
    </div>
   </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
+ }
+ if(m==='editTrnItem'){
+  const ed=ui.trEdItem||{};
+  const found=trnFindItem(cy,ed.pid,ed.iid);
+  if(!found)return `${hd('Editar ejercicio')}<div class="modal-bd"><p class="empty">No se encontró este ejercicio.</p></div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Cerrar</button></div>`;
+  const {pr,it}=found;
+  const curMedia=ed.media!==undefined?ed.media:(it.media||'');
+  const resolved=trnResolveMedia(curMedia);
+  const urlVal=(curMedia&&!curMedia.startsWith('data:')&&!curMedia.startsWith('local-img:'))?curMedia:'';
+  const subVal=it.sub!==undefined&&it.sub!==null?clean(it.sub):clean(pr.title);
+  const rxLblVal=clean(it.rxLbl)||'Series / Carga';
+  const restLblVal=clean(it.restLbl)||'Pausa';
+  const galleryHtml=TRN_MOTION_CAT.map(g=>`<button type="button" class="trn-motion-opt${curMedia===g.file?' on':''}" data-a="trnItemPickMotion" data-file="${esc(g.file)}"><img src="${esc(g.file)}" alt="${esc(g.label)}" loading="lazy"><span>${esc(g.label)}</span></button>`).join('');
+  return `${hd('Editar ejercicio y visual')}<div class="modal-bd">
+   <label class="field"><span class="field-lbl">Título del ejercicio</span><input id="teN" value="${esc(clean(it.n))}" placeholder="Ej. Muñecas en cuatro apoyos"></label>
+   <label class="field"><span class="field-lbl">Subtítulo / bloque</span><input id="teSub" value="${esc(subVal)}" placeholder="${esc(clean(pr.title))}"></label>
+   <label class="field"><span class="field-lbl">Descripción e instrucciones técnicas</span><textarea id="teCue" class="sm" style="min-height:76px" placeholder="Tempo, postura, repeticiones o detalles técnicos">${esc(clean(it.cue))}</textarea></label>
+   <div class="grid-2">
+    <label class="field"><span class="field-lbl">Etiqueta métrica principal</span><input id="teRxLbl" value="${esc(rxLblVal)}" placeholder="Series / Carga"></label>
+    <label class="field"><span class="field-lbl">Valor principal</span><input id="teRx" class="mono" value="${esc(clean(it.rx))}" placeholder="Ej. 90 s, 4 x 8-12"></label>
+   </div>
+   <div class="grid-2">
+    <label class="field"><span class="field-lbl">Etiqueta métrica secundaria</span><input id="teRestLbl" value="${esc(restLblVal)}" placeholder="Pausa"></label>
+    <label class="field"><span class="field-lbl">Valor secundario (vacío o — oculta)</span><input id="teRest" class="mono" value="${esc(clean(it.rest))}" placeholder="Ej. 60 s"></label>
+   </div>
+   <div style="border-top:1px solid var(--border);padding-top:12px">
+    <div class="field-lbl" style="margin-bottom:8px">Imagen o GIF en movimiento</div>
+    <div id="teMediaStage" class="trn-media-stage">
+     ${resolved?`<img src="${esc(resolved)}" alt="Vista previa del movimiento">`:`<div class="trn-media-empty">Sin visual asignado. Sube un GIF/imagen, pega una URL o elige una animación abajo.</div>`}
+    </div>
+    <div class="trn-media-tools">
+     <label class="btn-s" style="cursor:pointer">${IC.img}<span>Subir GIF o imagen</span><input type="file" accept="image/gif,image/webp,image/png,image/jpeg,image/svg+xml" data-c="trnItemFile" style="display:none"></label>
+     <button type="button" class="btn-s" data-a="trnItemAutoMotion">Auto-detectar movimiento</button>
+     <button type="button" class="btn-s danger" data-a="trnItemClearMedia">Quitar visual</button>
+    </div>
+    <p id="teMediaNote" class="trn-media-note">${curMedia&&curMedia.startsWith('local-img:')?'GIF guardado localmente en este navegador (se preserva la animación sin exceder el límite de la nube).':'Admite GIF animado, WebP, PNG, JPG, SVG o enlace directo.'}</p>
+    <label class="field" style="margin:10px 0 6px"><span class="field-lbl">URL directa de GIF o imagen (opcional)</span><input id="teMediaUrl" data-i="trnItemMediaUrl" value="${esc(urlVal)}" placeholder="https://... o ./assets/motion/wrist-mobility.svg"></label>
+    <div class="field-lbl" style="margin-top:8px">Galería de movimientos animados (${TRN_MOTION_CAT.length})</div>
+    <div id="teMotionPicker" class="trn-motion-picker">${galleryHtml}</div>
+   </div>
+  </div><div class="modal-ft">
+   <button type="button" class="btn-s" data-a="closeModal">Cancelar</button>
+   <button type="button" class="btn" data-a="trnItemSave">Guardar cambios</button>
+  </div>`;
+ }
+ if(m==='viewTrnMedia'){
+  const vw=ui.trViewItem||{};
+  const found=trnFindItem(cy,vw.pid,vw.iid);
+  if(!found)return `${hd('Guía de movimiento')}<div class="modal-bd"><p class="empty">No se encontró este ejercicio.</p></div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Cerrar</button></div>`;
+  const {pr,it}=found;
+  const resolved=trnResolveMedia(it.media);
+  const subTxt=it.sub!==undefined&&it.sub!==null&&String(it.sub).trim()!==''?clean(it.sub):clean(pr.title);
+  const rxLbl=clean(it.rxLbl)||'Series / Carga';
+  const restLbl=clean(it.restLbl)||'Pausa';
+  const hasRest=it.rest&&it.rest!=='—';
+  return `${hd(clean(it.n))}<div class="modal-bd">
+   ${subTxt?`<p class="sec" style="margin:0 0 10px;font-size:12.5px">${esc(subTxt)}</p>`:''}
+   <div class="trn-media-stage is-viewer">
+    ${resolved?`<img src="${esc(resolved)}" alt="Demostración de ${esc(clean(it.n))}">`:`<div class="trn-media-empty">Este ejercicio no tiene imagen asignada todavía.</div>`}
+   </div>
+   <div class="trn-spec-metrics" style="margin-top:12px">
+    ${it.rx?`<div class="trn-spec-cell is-primary" style="flex:1;align-items:flex-start"><span class="trn-spec-lbl">${esc(rxLbl)}</span><span class="trn-spec-val">${esc(clean(it.rx))}</span></div>`:''}
+    ${hasRest?`<div class="trn-spec-cell" style="flex:1;align-items:flex-start"><span class="trn-spec-lbl">${esc(restLbl)}</span><span class="trn-spec-val">${esc(clean(it.rest))}</span></div>`:''}
+   </div>
+   ${it.cue?`<p class="trn-ex-cue" style="margin-top:12px;font-size:13px">${esc(clean(it.cue))}</p>`:''}
+  </div><div class="modal-ft">
+   <button type="button" class="btn-s" data-a="trnItemEdit" data-pid="${esc(pr.id)}" data-iid="${esc(it.id)}">${IC.edit}<span>Editar texto y visual</span></button>
+   <button type="button" class="btn" data-a="closeModal">Listo</button>
+  </div>`;
  }
  return '';
 }
@@ -6377,9 +6793,83 @@ const TRN_A={
  },
  trnWkEd(d){const n=Number(d.d);ui.trEdDay=n<0?null:n;render()},
  trnPEd(d){ui.trEdP=d.id||'';render()},
+ trnMediaView(d){
+  ui.trViewItem={pid:d.pid,iid:d.iid};
+  openModal('viewTrnMedia');
+ },
+ trnItemEdit(d){
+  const found=trnFindItem(curTrn(),d.pid,d.iid);
+  if(!found){toast('Ejercicio no encontrado');return}
+  ui.trEdItem={pid:found.pr.id,iid:found.it.id,media:found.it.media||'',mediaDisabled:!!found.it.mediaDisabled};
+  openModal('editTrnItem');
+ },
+ trnItemPickMotion(d){
+  if(!ui.trEdItem)return;
+  ui.trEdItem.media=d.file||'';
+  ui.trEdItem.mediaDisabled=false;
+  trnSyncEditorPreview(ui.trEdItem.media,'Animación de la galería seleccionada.');
+ },
+ trnItemAutoMotion(){
+  if(!ui.trEdItem)return;
+  const found=trnFindItem(curTrn(),ui.trEdItem.pid,ui.trEdItem.iid);
+  const title=($('#teN')?$('#teN').value:(found?found.it.n:''))||'';
+  const cue=($('#teCue')?$('#teCue').value:(found?found.it.cue:''))||'';
+  const suggested=trnSuggestMotion(title,found?found.pr.title:'',found?found.pr.cat:'',cue);
+  ui.trEdItem.media=suggested;
+  ui.trEdItem.mediaDisabled=false;
+  trnSyncEditorPreview(suggested,'Movimiento detectado automáticamente según el ejercicio.');
+ },
+ trnItemClearMedia(){
+  if(!ui.trEdItem)return;
+  ui.trEdItem.media='';
+  ui.trEdItem.mediaDisabled=true;
+  trnSyncEditorPreview('','Visual eliminado. Guarda para confirmar.');
+ },
+ trnItemSave(){
+  if(!ui.trEdItem)return;
+  const found=trnFindItem(curTrn(),ui.trEdItem.pid,ui.trEdItem.iid);
+  if(!found){closeModal();return}
+  const nVal=($('#teN')?$('#teN').value:'').trim();
+  if(!nVal){toast('Escribe un título para el ejercicio');return}
+  const subVal=($('#teSub')?$('#teSub').value:'').trim();
+  const cueVal=($('#teCue')?$('#teCue').value:'').trim();
+  const rxLblVal=($('#teRxLbl')?$('#teRxLbl').value:'').trim();
+  const rxVal=($('#teRx')?$('#teRx').value:'').trim();
+  const restLblVal=($('#teRestLbl')?$('#teRestLbl').value:'').trim();
+  const restVal=($('#teRest')?$('#teRest').value:'').trim();
+  const urlInp=($('#teMediaUrl')?$('#teMediaUrl').value:'').trim();
+  let mediaVal=ui.trEdItem.media||'';
+  if(urlInp&&urlInp!==mediaVal&&!mediaVal.startsWith('data:')&&!mediaVal.startsWith('local-img:')){
+   mediaVal=urlInp;
+  }
+  const it=found.it;
+  it.n=clean(nVal);
+  it.sub=clean(subVal);
+  it.cue=clean(cueVal);
+  it.rxLbl=clean(rxLblVal)||'Series / Carga';
+  it.rx=clean(rxVal);
+  it.restLbl=clean(restLblVal)||'Pausa';
+  it.rest=clean(restVal)||'—';
+  it.media=mediaVal;
+  it.mediaDisabled=!mediaVal;
+  lg('Entrenamiento: editó ejercicio '+it.n);
+  mark(1,today);
+  closeModal();
+  render();
+  toast('Ejercicio actualizado');
+ },
+ trnHydrateAll(){
+  const cy=curTrn();
+  const count=trnHydrateCycleMotion(cy,true);
+  mark(1,today);
+  render();
+  toast(count>0?('Visuales asignados a '+count+' ejercicios'):'Todos los ejercicios ya tienen guía visual');
+ },
  trnPIAdd(d){
   const pr=curTrn().protocols.find(p=>p.id===d.pid);if(!pr)return;
-  pr.items.push({id:'pi'+uid(),n:'Nuevo ejercicio',rx:'3 x 10',rest:'60 s',cue:''});
+  const item={id:'pi'+uid(),n:'Nuevo ejercicio',rx:'3 x 10',rest:'60 s',cue:''};
+  item.media=trnSuggestMotion(item.n,pr.title,pr.cat,item.cue);
+  pr.items.push(item);
   lg('Entrenamiento: añadió ejercicio a '+clean(pr.title));
   mark(1,today);render();
  },
@@ -6391,7 +6881,8 @@ const TRN_A={
  },
  trnPAdd(){
   const cy=curTrn(),id='pr'+uid();
-  cy.protocols.push({id,cat:'Personalizado',title:'Nuevo protocolo',meta:'Duración y días',zones:'Enfoque técnico',items:[{id:'pi'+uid(),n:'Ejercicio 1',rx:'3 x 10',rest:'60 s',cue:''}]});
+  const item={id:'pi'+uid(),n:'Ejercicio 1',rx:'3 x 10',rest:'60 s',cue:'',media:'./assets/motion/shoulder-scapula.svg'};
+  cy.protocols.push({id,cat:'Personalizado',title:'Nuevo protocolo',meta:'Duración y días',zones:'Enfoque técnico',items:[item]});
   ui.trEdP=id;ui.openAcc['trn-cat-Personalizado']=true;ui.openAcc['trn-p-'+id]=true;
   lg('Entrenamiento: creó nuevo protocolo');
   mark(1,today);render();
@@ -6440,16 +6931,87 @@ const TRN_A={
  }
 };
 
+function trnSyncEditorPreview(mediaVal,noteTxt){
+ const stage=$('#teMediaStage');
+ const resolved=trnResolveMedia(mediaVal);
+ if(stage){
+  stage.innerHTML=resolved?`<img src="${esc(resolved)}" alt="Vista previa del movimiento">`:`<div class="trn-media-empty">Sin visual asignado. Sube un GIF/imagen, pega una URL o elige una animación abajo.</div>`;
+ }
+ const urlEl=$('#teMediaUrl');
+ if(urlEl&&document.activeElement!==urlEl){
+  urlEl.value=(mediaVal&&!mediaVal.startsWith('data:')&&!mediaVal.startsWith('local-img:'))?mediaVal:'';
+ }
+ const noteEl=$('#teMediaNote');
+ if(noteEl&&noteTxt)noteEl.textContent=noteTxt;
+ const picker=$('#teMotionPicker');
+ if(picker){
+  picker.querySelectorAll('.trn-motion-opt').forEach(btn=>{
+   btn.classList.toggle('on',btn.dataset.file===mediaVal);
+  });
+ }
+}
+
 const TRN_C={
  trnCycleSel(v){TRN().activeCycleId=v;mark(1,today);render()},
  trnWeekSel(v){curTrn().manualWeek=parseInt(v)||0;mark(1,today);render()},
  trnGoalSt(v,d){const g=curTrn().goals.find(x=>x.id===d.id);if(!g)return;g.status=v;lg('Entrenamiento: objetivo '+clean(g.title)+' → '+v);mark(1,today);render()},
  trnWkNut(v,d){const wp=curTrn().weekPlan.find(x=>x.d===Number(d.d));if(wp){wp.nutType=v;mark(1,today)}},
- trnWkRest(v,d,el){const wp=curTrn().weekPlan.find(x=>x.d===Number(d.d));if(wp){wp.rest=el.checked;mark(1,today)}}
+ trnWkRest(v,d,el){const wp=curTrn().weekPlan.find(x=>x.d===Number(d.d));if(wp){wp.rest=el.checked;mark(1,today)}},
+ trnItemFile(v,d,el){
+  const f=el&&el.files&&el.files[0];
+  if(!f||!ui.trEdItem)return;
+  if(!/^image\//i.test(f.type||'')){toast('Selecciona una imagen o GIF válido');el.value='';return}
+  if(f.size>2.5*1024*1024){toast('El archivo supera 2.5 MB. Usa un GIF más ligero o pega su URL.');el.value='';return}
+  const applyDataUrl=dataUrl=>{
+   if(!ui.trEdItem)return;
+   if(dataUrl.length<=145000){
+    ui.trEdItem.media=dataUrl;
+    ui.trEdItem.mediaDisabled=false;
+    trnSyncEditorPreview(dataUrl,'Archivo cargado y listo para sincronizar en tu cuenta.');
+   }else{
+    S.core.imgs=S.core.imgs||{};
+    const imgKey='trn_'+ui.trEdItem.iid+'_'+Date.now().toString(36);
+    S.core.imgs[imgKey]=dataUrl;
+    ui.trEdItem.media='local-img:'+imgKey;
+    ui.trEdItem.mediaDisabled=false;
+    trnSyncEditorPreview(ui.trEdItem.media,'GIF cargado con animación intacta (guardado en este navegador por su tamaño).');
+   }
+  };
+  const keepAnimated=/image\/(gif|webp|svg\+xml)/i.test(f.type||'');
+  if(keepAnimated){
+   const r=new FileReader();
+   r.onload=()=>{if(typeof r.result==='string')applyDataUrl(r.result)};
+   r.readAsDataURL(f);
+  }else{
+   const r=new FileReader();
+   r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+     const s=Math.min(1,640/Math.max(im.width||1,im.height||1));
+     const c=document.createElement('canvas');
+     c.width=Math.max(1,Math.round(im.width*s));
+     c.height=Math.max(1,Math.round(im.height*s));
+     c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+     applyDataUrl(c.toDataURL('image/jpeg',0.78));
+    };
+    im.onerror=()=>{if(typeof r.result==='string')applyDataUrl(r.result)};
+    im.src=r.result;
+   };
+   r.readAsDataURL(f);
+  }
+  el.value='';
+ }
 };
 
 const TRN_I={
  trnNote(v){trnDayLog(syncToday()).note=v;mark(0,today)},
+ trnItemMediaUrl(v){
+  if(!ui.trEdItem)return;
+  const val=String(v||'').trim();
+  ui.trEdItem.media=val;
+  ui.trEdItem.mediaDisabled=!val;
+  trnSyncEditorPreview(val,val?'Vista previa cargada desde URL.':'Sin visual asignado.');
+ },
  trnGoalCur(v,d){
   const g=curTrn().goals.find(x=>x.id===d.id);if(!g)return;
   g.cur=v===''?0:parseFloat(v);if(!Number.isFinite(g.cur))g.cur=0;
@@ -6462,7 +7024,7 @@ const TRN_I={
  trnMac(v,d){const m=curTrn().macro.find(x=>x.id===d.id);if(!m)return;m[d.f]=v;mark(1,today)},
  trnWk(v,d){const wp=curTrn().weekPlan.find(x=>x.d===Number(d.d));if(wp){wp[d.f]=v;mark(1,today)}},
  trnP(v,d){const pr=curTrn().protocols.find(x=>x.id===d.id);if(pr){pr[d.f]=v;mark(1,today)}},
- trnPI(v,d){const pr=curTrn().protocols.find(x=>x.id===d.pid);if(pr&&pr.items[+d.n]){pr.items[+d.n][d.f]=v;mark(1,today)}},
+ trnPI(v,d){const pr=curTrn().protocols.find(p=>p.id===d.pid);if(pr&&pr.items[+d.n]){pr.items[+d.n][d.f]=v;mark(1,today)}},
  trnProf(v,d){curTrn().profile[d.f]=v;mark(1,today)},
  trnProfNum(v,d){
   const n=parseFloat(v);if(!Number.isFinite(n))return;
@@ -6657,7 +7219,7 @@ function renderModal(){
     </div>
    </div>
   </div><div class="modal-ft"><button type="button" class="btn" data-a="closeModal">Listo</button></div>`;
- }else if(m==='addTrnGoal'||m==='editTrnGoal'||m==='cfgTrn'){
+ }else if(m==='addTrnGoal'||m==='editTrnGoal'||m==='cfgTrn'||m==='editTrnItem'||m==='viewTrnMedia'){
   box.innerHTML=renderTrnModal(m,hd);
  }else if(m==='aiFill'){
   box.innerHTML=renderAiFillModal(hd);
