@@ -93,3 +93,114 @@ export function flexProtocolForDay(dayIdx: number): 'lateral' | 'frontal' {
   // dayIdx: 0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb
   return [1, 3, 5, 0].includes(dayIdx) ? 'lateral' : 'frontal';
 }
+
+export type ExerciseCategoryKey = 'push' | 'pull' | 'warm' | 'mob' | 'core' | 'rest';
+
+export interface ExerciseCategoryTheme {
+  key: ExerciseCategoryKey;
+  label: string;
+  cssVar: string;
+}
+
+export function classifyExerciseCategory(text: string): ExerciseCategoryTheme {
+  const s = String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (/descanso|recuperacion|suave|pausa/.test(s)) {
+    return { key: 'rest', label: 'Recuperación', cssVar: 'var(--cat-rest)' };
+  }
+  if (/calentamiento|activacion|articular|preparacion/.test(s)) {
+    return { key: 'warm', label: 'Activación', cssVar: 'var(--cat-warm)' };
+  }
+  if (/movilidad|flexibilidad|estiramiento|enfriamiento|split|dormir/.test(s)) {
+    return { key: 'mob', label: 'Movilidad', cssVar: 'var(--cat-mob)' };
+  }
+  if (/traccion|espalda|remo|dominada|bloque b|bloque principal b|biceps/.test(s)) {
+    return { key: 'pull', label: 'Tracción / Técnica', cssVar: 'var(--cat-pull)' };
+  }
+  if (/empuje|hipertrofia|bloque a|bloque principal a|tren superior|pecho|hombro/.test(s)) {
+    return { key: 'push', label: 'Empuje / Fuerza', cssVar: 'var(--cat-push)' };
+  }
+  if (/tecnica|complemento/.test(s)) {
+    return { key: 'pull', label: 'Tracción / Técnica', cssVar: 'var(--cat-pull)' };
+  }
+  if (/core|abdomen|estabilidad|resistencia|metabolico|cardio|pierna|tren inferior|personal|antropometria/.test(s)) {
+    return { key: 'core', label: 'Core / Base', cssVar: 'var(--cat-core)' };
+  }
+  if (/fuerza/.test(s)) {
+    return { key: 'push', label: 'Empuje / Fuerza', cssVar: 'var(--cat-push)' };
+  }
+  return { key: 'push', label: 'Entrenamiento', cssVar: 'var(--cat-push)' };
+}
+
+export function splitExerciseSpec(rawText: string): { name: string; spec: string } {
+  const raw = String(rawText || '').trim();
+  const match = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(raw);
+  if (!match) return { name: raw, spec: '' };
+  const candidateSpec = match[2].trim();
+  if (/\d/.test(candidateSpec)) {
+    return { name: match[1].trim(), spec: candidateSpec };
+  }
+  return { name: raw, spec: '' };
+}
+
+export interface AuditRowLike {
+  base?: string;
+  s2?: string;
+  s4?: string;
+  s6?: string;
+  s8?: string;
+  s10?: string;
+  meta?: string;
+}
+
+export interface AuditVisualStatus {
+  tone: 'ok' | 'warn' | 'idle';
+  label: string;
+  latestLabel: string;
+  latestValue: string;
+  filledCount: number;
+}
+
+export function summarizeAuditRow(row: AuditRowLike): AuditVisualStatus {
+  const checkpoints: Array<[string, string]> = [
+    ['Sem 10', String(row.s10 || '').trim()],
+    ['Sem 8', String(row.s8 || '').trim()],
+    ['Sem 6', String(row.s6 || '').trim()],
+    ['Sem 4', String(row.s4 || '').trim()],
+    ['Sem 2', String(row.s2 || '').trim()],
+  ];
+  const baseVal = String(row.base || '').trim();
+  const filledCheckpoints = checkpoints.filter(([, v]) => v.length > 0);
+  const latest = filledCheckpoints[0] || (baseVal ? ['Base', baseVal] : ['', '']);
+  const filledCount = filledCheckpoints.length + (baseVal ? 1 : 0);
+
+  if (filledCheckpoints.length >= 2) {
+    return {
+      tone: 'ok',
+      label: 'En seguimiento',
+      latestLabel: latest[0],
+      latestValue: latest[1],
+      filledCount,
+    };
+  }
+  if (filledCount >= 1) {
+    return {
+      tone: 'warn',
+      label: filledCheckpoints.length === 1 ? 'Primer registro' : 'Base fijada',
+      latestLabel: latest[0],
+      latestValue: latest[1],
+      filledCount,
+    };
+  }
+  return {
+    tone: 'idle',
+    label: 'Sin registrar',
+    latestLabel: '',
+    latestValue: '—',
+    filledCount: 0,
+  };
+}
+

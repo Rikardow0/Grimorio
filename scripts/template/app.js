@@ -1143,22 +1143,68 @@ ${r.rp?`<div class="row" style="margin-bottom:10px"><input type="number" min="1"
 <label class="row" style="margin-bottom:10px"><input type="checkbox" data-c="rtg" data-id="${r.id}" data-p="sr"${r.sr?' checked':''}><span>Series</span></label>
 ${r.sr?`<div class="row"><input type="number" min="1" class="num-inp" data-i="rcf" data-id="${r.id}" data-p="sr" value="${r.sr}"><span class="mu">series</span></div>`:''}`:''}`;
 
+const EX_ROT_META={
+ A:{cat:'push',lbl:'Empuje / Base'},
+ B:{cat:'pull',lbl:'Tracción / Control'},
+ C:{cat:'core',lbl:'Tren inferior'},
+ D:{cat:'mob',lbl:'Metabólico / Flex'}
+};
+function exSplitSpec(raw){
+ const s=clean(raw||'').trim();
+ const m=/^(.*?)\s*\(([^()]+)\)\s*$/.exec(s);
+ if(m&&/\d/.test(m[2]))return {name:m[1].trim(),spec:m[2].trim()};
+ return {name:s,spec:''};
+}
 function xHome(){
  const X=EXP(),L=LET[X.next],st=EX(L),all=X.plan[L].l.concat(X.plan[L].r),n=all.filter(x=>st.c[x.id]).length,fin=LET.filter(l=>EX(l).fin);
- const body=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-weight:600">${fin.length?'Hoy completado: Día '+fin.join(', '):'Rotación actual: Día '+L}</div><div class="mono mu" style="font-size:12px;margin-top:2px">${fin.length?'Próxima sesión: Día '+L:n+'/'+all.length+' ejercicios marcados'}</div></div><button type="button" class="btn" data-a="xopen" data-l="${L}">Abrir Día ${L}</button></div>
- <div class="seg" style="margin-bottom:0">${LET.map(l=>`<button type="button" class="sg${l===L?' on':''}" data-a="xopen" data-l="${l}">Día ${l}</button>`).join('')}</div>`;
+ const tiles=LET.map(l=>{
+  const m=EX_ROT_META[l]||{cat:'push',lbl:'Rutina'};
+  const p=X.plan[l],tot=p.l.length+p.r.length,dn=p.l.concat(p.r).filter(x=>EX(l).c[x.id]).length;
+  return `<button type="button" class="ex-rot-tile${l===L?' on':''}" style="--cat-color:var(--cat-${m.cat})" data-a="xopen" data-l="${l}"><strong>Día ${l} · ${m.lbl}</strong><span>${EX(l).fin?'Completado':dn+'/'+tot+' ejercicios'}</span></button>`;
+ }).join('');
+ const body=`<div class="row" style="justify-content:space-between;margin-bottom:4px"><div><div style="font-weight:600">${fin.length?'Hoy completado: Día '+fin.join(', '):'Rotación actual: Día '+L}</div><div class="mono sec" style="font-size:12px;margin-top:2px">${fin.length?'Próxima sesión: Día '+L:n+'/'+all.length+' ejercicios marcados'}</div></div><button type="button" class="btn" data-a="xopen" data-l="${L}">Abrir Día ${L}</button></div>
+ <div class="ex-rot-strip">${tiles}</div>`;
  return acc('rut-ex','activity','Ejercicio · Rotación A / B / C / D',fin.length?'Día '+fin.join(', ')+' listo':'Toca Día '+L,body);
 }
 function xView(L){
  const X=EXP(),rx=rEx(),P=X.plan[L],st=EX(L),all=P.l.concat(P.r),n=all.filter(x=>st.c[x.id]).length,full=all.length>0&&n===all.length,ed=ui.xe;
- const col=(s,tt)=>`<div><div class="field-lbl" style="margin-bottom:8px">${tt}</div>${P[s].map((x,i)=>ed?`<div class="row-nowrap" style="margin-bottom:8px"><input data-i="xe" data-l="${L}" data-s="${s}" data-n="${i}" value="${esc(clean(x.t))}"><button type="button" class="ib" data-a="xdel" data-l="${L}" data-s="${s}" data-n="${i}" aria-label="Quitar ejercicio">${IC.x}</button></div>`:`<div class="list-row"><button type="button" class="ck-btn${st.c[x.id]?' on':''}" data-a="xck" data-l="${L}" data-id="${x.id}" aria-label="Marcar ${esc(clean(x.t))}">${IC.check}</button><span>${esc(clean(x.t))}</span></div>`).join('')}${ed?`<button type="button" class="btn-s" data-a="xadd" data-l="${L}" data-s="${s}" style="margin-top:8px">${IC.plus}<span>Añadir ejercicio</span></button>`:''}</div>`;
+ const rotM=EX_ROT_META[L]||{cat:'push',lbl:'Base'};
+ const pct=all.length?Math.round((n/all.length)*100):0;
+ const col=(s,tt,catKey,catLbl)=>`<section class="trn-bento-card trn-cat-${catKey}">
+  <div class="trn-blk-hd" style="margin-bottom:12px;padding-bottom:10px">
+   <div>
+    <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${catLbl}</span>
+    <h3 class="trn-blk-title" style="font-size:15px">${tt}</h3>
+   </div>
+   <span class="mono sec" style="font-size:12px">${P[s].filter(x=>st.c[x.id]).length}/${P[s].length}</span>
+  </div>
+  <div class="trn-ex-list">${P[s].map((x,i)=>{
+   if(ed)return `<div class="row-nowrap" style="margin-bottom:4px"><input data-i="xe" data-l="${L}" data-s="${s}" data-n="${i}" value="${esc(clean(x.t))}"><button type="button" class="ib" data-a="xdel" data-l="${L}" data-s="${s}" data-n="${i}" aria-label="Quitar ejercicio">${IC.x}</button></div>`;
+   const sp=exSplitSpec(x.t);
+   const on=!!st.c[x.id];
+   return `<div class="trn-spec-row${on?' is-done':''}">
+    <button type="button" class="ck-btn${on?' on':''}" data-a="xck" data-l="${L}" data-id="${x.id}" aria-label="Marcar ${esc(clean(x.t))}">${IC.check}</button>
+    <div class="trn-spec-body"><div class="trn-ex-title">${esc(sp.name)}</div></div>
+    ${sp.spec?`<div class="trn-spec-metrics"><div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">Objetivo</span><span class="trn-spec-val">${esc(sp.spec)}</span></div></div>`:''}
+   </div>`;
+  }).join('')}</div>
+  ${ed?`<button type="button" class="btn-s" data-a="xadd" data-l="${L}" data-s="${s}" style="margin-top:10px">${IC.plus}<span>Añadir ejercicio</span></button>`:''}
+ </section>`;
  return `<div class="seg"><button type="button" class="btn-s" data-a="xback">${IC.left}<span>Rutinas</span></button>${LET.map(l=>`<button type="button" class="sg${l===L?' on':''}" data-a="xopen" data-l="${l}">Día ${l}</button>`).join('')}</div>
- <section class="card">
-  <div class="card-hd"><h2>Ejercicio · Día ${L}</h2><div class="row-nowrap"><span class="mono mu" style="font-size:12px">${n}/${all.length}</span><button type="button" class="btn-s${ed?' on':''}" data-a="xed">${ed?'Listo':'Editar'}</button></div></div>
-  ${rx?(ed?cfgHTML(rx):`<div class="meta-line mono" style="margin-bottom:14px">${cfgMeta(rx).join(' · ')||'Sin configuración horaria'}</div>`):''}
-  <div class="grid-2">${col('l','Ejercicios base')}${col('r','Complemento / técnica')}</div>
+ <section class="trn-bento-card trn-cat-${rotM.cat}" style="margin-bottom:14px">
+  <div class="trn-blk-hd" style="margin-bottom:10px;padding-bottom:10px">
+   <div>
+    <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${rotM.lbl}</span>
+    <h2 class="trn-blk-title">Ejercicio · Día ${L}</h2>
+    ${rx&&!ed?`<div class="meta-line mono" style="margin-top:4px">${cfgMeta(rx).join(' · ')||'Sin configuración horaria'}</div>`:''}
+   </div>
+   <div class="row-nowrap"><span class="mono" style="font-size:13px;font-weight:600;color:var(--cat-color)">${n}/${all.length} (${pct}%)</span><button type="button" class="btn-s${ed?' on':''}" data-a="xed">${ed?'Listo':'Editar'}</button></div>
+  </div>
+  <div class="trn-bento-bar" style="margin-bottom:${ed?'14px':'2px'}"><i style="width:${pct}%"></i></div>
+  ${rx&&ed?cfgHTML(rx):''}
  </section>
- ${st.fin?`<div class="card"><div class="row" style="justify-content:space-between"><div><strong class="st-done">Día ${L} terminado</strong><div class="mono mu" style="font-size:12px;margin-top:2px">Próxima sesión: Día ${LET[X.next]}</div></div><button type="button" class="btn-s" data-a="xre">Reabrir</button></div></div>`:`<button type="button" class="btn" data-a="xfin" data-l="${L}"${full?'':' disabled'} style="width:100%">Terminar Día ${L}</button>`}`;
+ <div class="ex-bento-grid" style="margin-bottom:14px">${col('l','Ejercicios base',rotM.cat,rotM.lbl)}${col('r','Complemento / técnica','mob','Movilidad y cierre')}</div>
+ ${st.fin?`<div class="trn-bento-card trn-cat-mob"><div class="row" style="justify-content:space-between"><div><strong class="st-done">Día ${L} terminado</strong><div class="mono sec" style="font-size:12px;margin-top:2px">Próxima sesión: Día ${LET[X.next]}</div></div><button type="button" class="btn-s" data-a="xre">Reabrir</button></div></div>`:`<button type="button" class="btn" data-a="xfin" data-l="${L}"${full?'':' disabled'} style="width:100%">Terminar Día ${L}</button>`}`;
 }
 function rView(id){
  const r=S.core.rut.find(x=>x.id===id);if(!r){ui.ro=null;return ''}

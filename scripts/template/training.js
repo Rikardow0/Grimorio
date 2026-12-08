@@ -169,6 +169,7 @@ function trnDayBlocks(cy,dayIdx,wk){
     items.push({
      key:cy.id+':'+dayIdx+':'+slotKey+':'+it.id,
      protTitle:pr?clean(pr.title):'',
+     protCat:pr?clean(pr.cat):'',
      n:clean(it.n),rx:clean(it.rx),rest:clean(it.rest),cue:clean(it.cue)
     });
    });
@@ -193,7 +194,39 @@ function trnDayStats(cy,dayIdx,wk,tk){
  return {total,done,pct:total?Math.round((done/total)*100):0};
 }
 
-/* ==================== VISTAS DE ENTRENAMIENTO ==================== */
+function trnCatTheme(text){
+ const s=String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(/descanso|recuperacion|suave|pausa/.test(s))return {key:'rest',label:'Recuperación'};
+ if(/calentamiento|activacion|articular|preparacion/.test(s))return {key:'warm',label:'Activación'};
+ if(/movilidad|flexibilidad|estiramiento|enfriamiento|split|dormir/.test(s))return {key:'mob',label:'Movilidad'};
+ if(/traccion|espalda|remo|dominada|bloque b|bloque principal b|biceps/.test(s))return {key:'pull',label:'Tracción / Técnica'};
+ if(/empuje|hipertrofia|bloque a|bloque principal a|tren superior|pecho|hombro/.test(s))return {key:'push',label:'Empuje / Fuerza'};
+ if(/tecnica|complemento/.test(s))return {key:'pull',label:'Tracción / Técnica'};
+ if(/core|abdomen|estabilidad|resistencia|metabolico|cardio|pierna|tren inferior|personal|antropometria/.test(s))return {key:'core',label:'Core / Base'};
+ if(/fuerza/.test(s))return {key:'push',label:'Empuje / Fuerza'};
+ return {key:'push',label:'Entrenamiento'};
+}
+
+function trnAuditStatus(r){
+ const checks=[['Sem 10',clean(r.s10)],['Sem 8',clean(r.s8)],['Sem 6',clean(r.s6)],['Sem 4',clean(r.s4)],['Sem 2',clean(r.s2)]];
+ const baseVal=clean(r.base);
+ const filled=checks.filter(x=>x[1].length>0);
+ const latest=filled[0]||(baseVal?['Base',baseVal]:['','']);
+ const count=filled.length+(baseVal?1:0);
+ if(filled.length>=2)return {tone:'ok',label:'En seguimiento',latestLabel:latest[0],latestValue:latest[1],filledCount:count};
+ if(count>=1)return {tone:'warn',label:filled.length===1?'Primer registro':'Base fijada',latestLabel:latest[0],latestValue:latest[1],filledCount:count};
+ return {tone:'idle',label:'Sin registrar',latestLabel:'',latestValue:'—',filledCount:0};
+}
+
+function trnBlockCategory(b){
+ if(!b.items||!b.items.length)return trnCatTheme('descanso');
+ if(b.slotKey==='s')return trnCatTheme('movilidad');
+ const nonWarm=b.items.find(it=>!/calentamiento/i.test((it.protCat||'')+' '+(it.protTitle||'')));
+ if(nonWarm)return trnCatTheme((nonWarm.protCat||'')+' '+(nonWarm.protTitle||'')+' '+(nonWarm.n||''));
+ return trnCatTheme([b.summary].concat(b.items.map(it=>(it.protCat||'')+' '+it.protTitle+' '+it.n)).join(' '));
+}
+
+/* ==================== VISTAS DE ENTRENAMIENTO (BENTO GRID + FICHA TÉCNICA) ==================== */
 function renderTrnHoy(cy,wk,ph){
  const dayIdx=ui.trd!==null&&ui.trd!==undefined?ui.trd:new Date().getDay();
  const isTodayDay=dayIdx===new Date().getDay();
@@ -207,38 +240,44 @@ function renderTrnHoy(cy,wk,ph){
   const bDone=b.items.filter(it=>log.ck[it.key]).length;
   const bTot=b.items.length;
   const allDone=bTot>0&&bDone===bTot;
+  const cat=trnBlockCategory(b);
   if(!bTot){
-   return `<section class="card trn-rest-card">
-    <div class="card-hd" style="margin-bottom:6px">
-     <div><h2>${esc(b.slotName)}</h2><div class="meta-line mono">${esc(b.slotTime)}</div></div>
+   return `<section class="trn-bento-card trn-cat-rest trn-rest-card">
+    <div class="trn-blk-hd" style="margin-bottom:8px;padding-bottom:8px">
+     <div>
+      <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(cat.label)} · ${esc(b.slotTime)}</span>
+      <h2 class="trn-blk-title">${esc(b.slotName)}</h2>
+     </div>
      <span class="st-txt st-idle">Recuperación</span>
     </div>
-    <p class="sec" style="margin:0;font-size:13px">${esc(b.summary||'Sin sesión programada.')}</p>
+    <p class="trn-blk-sub" style="margin:0">${esc(b.summary||'Sin sesión programada.')}</p>
    </section>`;
   }
   const rows=b.items.map(it=>{
    const on=!!log.ck[it.key];
-   return `<div class="trn-ex-row${on?' is-done':''}">
+   const hasRest=it.rest&&it.rest!=='—';
+   return `<div class="trn-spec-row${on?' is-done':''}">
     <button type="button" class="ck-btn${on?' on':''}" data-a="trnCk" data-k="${esc(it.key)}" aria-label="Marcar ${esc(it.n)}">${IC.check}</button>
-    <div class="grow" style="min-width:0">
+    <div class="trn-spec-body">
      <div class="trn-ex-title">${esc(it.n)}</div>
-     <div class="meta-line mono">
-      ${it.rx?`<span>${esc(it.rx)}</span>`:''}
-      ${it.rest&&it.rest!=='—'?`<span class="meta-sep">·</span><span>Descanso ${esc(it.rest)}</span>`:''}
-      ${it.protTitle?`<span class="meta-sep">·</span><span style="font-family:var(--sans)">${esc(it.protTitle)}</span>`:''}
-     </div>
+     ${it.protTitle?`<div class="trn-ex-prot">${esc(it.protTitle)}</div>`:''}
      ${it.cue?`<p class="trn-ex-cue">${esc(it.cue)}</p>`:''}
+    </div>
+    <div class="trn-spec-metrics">
+     ${it.rx?`<div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">Series / Carga</span><span class="trn-spec-val">${esc(it.rx)}</span></div>`:''}
+     ${hasRest?`<div class="trn-spec-cell"><span class="trn-spec-lbl">Pausa</span><span class="trn-spec-val">${esc(it.rest)}</span></div>`:''}
     </div>
    </div>`;
   }).join('');
-  return `<section class="card">
-   <div class="card-hd trn-blk-hd">
-    <div>
-     <h2>${esc(b.slotName)} · <span class="mono mu" style="font-weight:500;font-size:12px">${esc(b.slotTime)}</span></h2>
-     <p class="sec" style="margin:3px 0 0;font-size:12.5px">${esc(b.summary)}</p>
+  return `<section class="trn-bento-card trn-cat-${cat.key}">
+   <div class="trn-blk-hd">
+    <div class="grow" style="min-width:0">
+     <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(cat.label)} · ${esc(b.slotTime)}</span>
+     <h2 class="trn-blk-title">${esc(b.slotName)}</h2>
+     ${b.summary?`<p class="trn-blk-sub">${esc(b.summary)}</p>`:''}
     </div>
-    <div class="row-nowrap" style="gap:8px">
-     <span class="mono ${allDone?'st-done':'mu'}" style="font-size:12px">${bDone}/${bTot}</span>
+    <div class="row-nowrap" style="gap:8px;flex-shrink:0">
+     <span class="mono ${allDone?'st-done':'sec'}" style="font-size:12px;font-weight:600">${bDone}/${bTot}</span>
      <button type="button" class="btn-s${allDone?' on':''}" data-a="trnSlotAll" data-slot="${b.slotKey}" data-d="${dayIdx}">${allDone?'Listo':'Completar bloque'}</button>
     </div>
    </div>
@@ -246,40 +285,54 @@ function renderTrnHoy(cy,wk,ph){
   </section>`;
  }).join('');
 
- const nutCard=nut?`<section class="card">
-  <div class="card-hd">
-   <h2>Nutrición para ${TRN_DAY_NAMES[dayIdx]} · ${esc(clean(nut.label))}</h2>
-   <span class="mono st-active" style="font-size:13px">${nut.kcal} kcal</span>
+ const phaseCard=`<section class="trn-bento-card trn-cat-core">
+  <div class="trn-blk-hd" style="margin-bottom:10px;padding-bottom:10px">
+   <div>
+    <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>Contexto del ciclo</span>
+    <h2 class="trn-blk-title">Semana ${wk} de ${cy.weeks}</h2>
+   </div>
+   <span class="mono st-active" style="font-size:12px">Sem ${ph.legCode}</span>
   </div>
-  <div class="trn-macro-bar mono">
-   <span>Proteína <b>${nut.p} g</b></span>
-   <span class="meta-sep">·</span>
-   <span>Carbohidratos <b>${nut.c} g</b></span>
-   <span class="meta-sep">·</span>
-   <span>Grasas <b>${nut.g} g</b></span>
+  <div class="trn-phase-bento">
+   <div class="trn-phase-item"><span class="trn-phase-k">Fase</span><span class="trn-phase-v">${esc(ph.hsName)}</span></div>
+   <div class="trn-phase-item"><span class="trn-phase-k">Rotación</span><span class="trn-phase-v">${esc(ph.legName)}</span></div>
+   <div class="trn-phase-item"><span class="trn-phase-k">Enfoque</span><span class="trn-phase-v">${esc(ph.acName)}</span></div>
   </div>
-  <p class="sec" style="margin:8px 0 0;font-size:12.5px">${esc(clean(nut.strat))}</p>
+ </section>`;
+
+ const nutCard=nut?`<section class="trn-bento-card trn-cat-warm">
+  <div class="trn-blk-hd" style="margin-bottom:8px;padding-bottom:10px">
+   <div>
+    <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>Combustible · ${TRN_DAY_NAMES[dayIdx]}</span>
+    <h2 class="trn-blk-title">${esc(clean(nut.label))}</h2>
+   </div>
+   <span class="mono" style="font-size:16px;font-weight:700;color:var(--cat-warm)">${nut.kcal} kcal</span>
+  </div>
+  <div class="trn-nut-macros">
+   <div class="trn-macro-cell"><span class="trn-macro-k">Prot</span><span class="trn-macro-v">${nut.p} g</span></div>
+   <div class="trn-macro-cell"><span class="trn-macro-k">Carbs</span><span class="trn-macro-v">${nut.c} g</span></div>
+   <div class="trn-macro-cell"><span class="trn-macro-k">Grasas</span><span class="trn-macro-v">${nut.g} g</span></div>
+  </div>
+  ${nut.strat?`<p class="trn-blk-sub" style="margin-top:10px">${esc(clean(nut.strat))}</p>`:''}
  </section>`:'';
 
- const noteCard=`<section class="card">
-  <div class="card-hd" style="margin-bottom:8px"><h2>Bitácora técnica de hoy</h2><span class="mono mu" style="font-size:11px">${today}</span></div>
+ const noteCard=`<section class="trn-bento-card trn-no-bar">
+  <div class="trn-blk-hd" style="margin-bottom:10px;padding-bottom:8px">
+   <div>
+    <span class="trn-cat-tag" style="color:var(--text-sec)">Registro operativo</span>
+    <h2 class="trn-blk-title">Bitácora técnica de hoy</h2>
+   </div>
+   <span class="mono mu" style="font-size:11px">${today}</span>
+  </div>
   <textarea class="sm" data-i="trnNote" placeholder="Sensaciones de energía, calidad técnica, marcas logradas o notas de recuperación…">${esc(log.note||'')}</textarea>
  </section>`;
 
  return `<div class="seg">${dayBtns}</div>
- <div class="trn-phase-strip">
-  <span><b>Semana ${wk}/${cy.weeks}</b></span>
-  <span class="meta-sep">·</span>
-  <span>Fase: <b>${esc(ph.hsName)}</b></span>
-  <span class="meta-sep">·</span>
-  <span>Rotación: <b>Sem ${ph.legCode} (${esc(ph.legName)})</b></span>
-  <span class="meta-sep">·</span>
-  <span>Enfoque: <b>${esc(ph.acName)}</b></span>
- </div>
- ${!isTodayDay?`<p class="mu" style="font-size:12px;margin:-4px 0 12px">Previsualizando ${TRN_DAY_NAMES[dayIdx]}. Los checks marcados se guardan en el registro de hoy (${today}).</p>`:''}
- ${blockCards}
- ${nutCard}
- ${noteCard}`;
+ ${!isTodayDay?`<p class="sec" style="font-size:12px;margin:-4px 0 12px">Previsualizando ${TRN_DAY_NAMES[dayIdx]}. Los checks marcados se guardan en el registro de hoy (${today}).</p>`:''}
+ <div class="trn-bento-session">
+  <div class="trn-bento-col">${blockCards}</div>
+  <aside class="trn-bento-col">${phaseCard}${nutCard}${noteCard}</aside>
+ </div>`;
 }
 
 function renderTrnObjetivos(cy,wk,ph){
@@ -290,19 +343,19 @@ function renderTrnObjetivos(cy,wk,ph){
 
  const goalCards=goals.map(g=>{
   const pct=trnGoalPct(g);
-  const tone=g.status==='Logrado'?'done':(g.status==='En curso'?'active':(g.status==='Próximo'?'warn':'idle'));
-  return `<article class="trn-goal-card">
+  const cat=trnCatTheme(g.cat+' '+g.title);
+  const ledTone=g.status==='Logrado'?'ok':(g.status==='En curso'?'ok':(g.status==='Próximo'?'warn':'idle'));
+  const stTone=g.status==='Logrado'?'done':(g.status==='En curso'?'active':(g.status==='Próximo'?'warn':'idle'));
+  return `<article class="trn-goal-card trn-cat-${cat.key}">
    <div class="row-nowrap" style="justify-content:space-between;align-items:flex-start;gap:10px">
     <div class="grow" style="min-width:0">
-     <div class="trn-goal-hd">
+     <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(clean(g.cat))} · ${esc(clean(g.horizon||'Próximo ciclo'))}</span>
+     <div class="trn-goal-hd" style="margin-top:4px">
       <span class="item-title">${esc(clean(g.title))}</span>
      </div>
-     <div class="meta-line">
-      <span class="st-txt st-${tone}">${esc(clean(g.status))}</span>
-      <span class="meta-sep">·</span>
-      <span>${esc(clean(g.cat))}</span>
-      <span class="meta-sep">·</span>
-      <span>Horizonte: ${esc(clean(g.horizon||'Próximo ciclo'))}</span>
+     <div class="meta-line" style="margin-top:4px">
+      <span class="trn-led trn-led-${ledTone}" style="width:7px;height:7px" aria-hidden="true"></span>
+      <span class="st-txt st-${stTone}">${esc(clean(g.status))}</span>
      </div>
     </div>
     <div class="row-nowrap" style="gap:6px">
@@ -311,18 +364,23 @@ function renderTrnObjetivos(cy,wk,ph){
      <button type="button" class="ib" data-a="trnGoalDel" data-id="${esc(g.id)}" aria-label="Eliminar objetivo ${esc(clean(g.title))}">${IC.x}</button>
     </div>
    </div>
-   <div class="bar" style="margin:10px 0 10px"><i data-tg-bar="${esc(g.id)}" style="width:${pct}%"></i></div>
-   <div class="row" style="justify-content:space-between;gap:10px">
-    <div class="row-nowrap" style="gap:8px;flex-wrap:wrap">
-     <span class="mono mu" style="font-size:12px">Base: ${g.base} ${esc(clean(g.unit))}</span>
-     <span class="meta-sep">·</span>
-     <label class="row-nowrap" style="gap:6px;font-size:12px;color:var(--text-sec)">
-      <span>Actual:</span>
-      <input type="number" step="any" class="num-inp" style="width:78px;padding:4px 8px" data-i="trnGoalCur" data-id="${esc(g.id)}" value="${g.cur}" aria-label="Valor actual de ${esc(clean(g.title))}">
+   <div class="trn-bento-bar" style="margin:12px 0"><i data-tg-bar="${esc(g.id)}" style="width:${pct}%"></i></div>
+   <div class="trn-goal-specs">
+    <div class="trn-goal-metrics">
+     <div class="trn-goal-metric">
+      <span class="trn-spec-lbl">Base</span>
+      <span class="mono mu" style="font-size:12.5px">${g.base} ${esc(clean(g.unit))}</span>
+     </div>
+     <label class="trn-goal-metric">
+      <span class="trn-spec-lbl">Actual</span>
+      <input type="number" step="any" class="num-inp" style="width:100%;max-width:86px;padding:4px 8px" data-i="trnGoalCur" data-id="${esc(g.id)}" value="${g.cur}" aria-label="Valor actual de ${esc(clean(g.title))}">
      </label>
-     <span class="mono st-active" style="font-size:12px">Meta: ${g.target} ${esc(clean(g.unit))}</span>
+     <div class="trn-goal-metric">
+      <span class="trn-spec-lbl">Meta</span>
+      <span class="mono" style="font-size:12.5px;font-weight:600;color:var(--cat-color,var(--accent-hi))">${g.target} ${esc(clean(g.unit))}</span>
+     </div>
     </div>
-    <select class="st-sel" style="min-width:116px;padding:5px 8px;font-size:12px" data-c="trnGoalSt" data-id="${esc(g.id)}" aria-label="Estado de ${esc(clean(g.title))}">
+    <select class="st-sel" style="min-width:118px;padding:5px 8px;font-size:12px" data-c="trnGoalSt" data-id="${esc(g.id)}" aria-label="Estado de ${esc(clean(g.title))}">
      ${TRN_GOAL_STS.map(s=>`<option value="${s}"${g.status===s?' selected':''}>${s}</option>`).join('')}
     </select>
    </div>
@@ -331,34 +389,47 @@ function renderTrnObjetivos(cy,wk,ph){
  }).join('')||`<p class="empty">Sin objetivos en esta categoría. Pulsa Nuevo objetivo para añadir tu próxima meta.</p>`;
 
  const auditCols=[['base','Base'],['s2','Sem 2'],['s4','Sem 4'],['s6','Sem 6'],['s8','Sem 8'],['s10','Sem 10'],['meta','Meta Sem 12']];
- const auditTable=`<div class="db-table-wrap">
-  <table class="db-table">
-   <thead><tr>
-    <th class="db-sticky" style="padding:9px 10px;font-size:11px;color:var(--text-mut);text-transform:uppercase;letter-spacing:0.05em">Indicador verificable</th>
-    ${auditCols.map(c=>`<th class="num" style="padding:9px 8px;font-size:11px;color:var(--text-mut);text-transform:uppercase;letter-spacing:0.05em">${c[1]}</th>`).join('')}
-    <th class="db-act-th"></th>
-   </tr></thead>
-   <tbody>
-    ${cy.audit.map(r=>`<tr>
-     <td class="db-sticky"><input class="db-inp db-inp-main" data-i="trnAud" data-id="${esc(r.id)}" data-f="ind" value="${esc(clean(r.ind))}" aria-label="Indicador"></td>
-     ${auditCols.map(c=>`<td class="num"><input class="db-inp num" data-i="trnAud" data-id="${esc(r.id)}" data-f="${c[0]}" value="${esc(clean(r[c[0]]))}" placeholder="—" aria-label="${esc(clean(r.ind))} ${c[1]}"></td>`).join('')}
-     <td class="db-act-td"><button type="button" class="ib" data-a="trnAudDel" data-id="${esc(r.id)}" aria-label="Quitar indicador">${IC.x}</button></td>
-    </tr>`).join('')}
-   </tbody>
-  </table>
+ const auditPanel=`<div class="trn-audit-panel">
+  <div class="trn-audit-head" aria-hidden="true">
+   <span>Indicador de control</span>
+   <span>Seguimiento y meta</span>
+   <span style="text-align:right">Estado · Detalle</span>
+  </div>
+  ${cy.audit.map(r=>{
+   const st=trnAuditStatus(r);
+   const indName=clean(r.ind)||'Indicador sin nombre';
+   const metaTxt=clean(r.meta)||'Por definir';
+   const summaryVal=st.latestLabel?`${st.latestLabel}: ${st.latestValue}`:'Sin marca inicial';
+   return `<details class="trn-audit-item">
+    <summary class="trn-audit-summary">
+     <span class="trn-audit-col1">
+      <span class="trn-led trn-led-${st.tone}" aria-hidden="true"></span>
+      <span class="trn-audit-ico" aria-hidden="true">${st.tone==='ok'?IC.shield:IC.target}</span>
+      <span class="trn-audit-name">${esc(indName)}</span>
+     </span>
+     <span class="trn-audit-col2 mono">
+      <span>${esc(summaryVal)}</span>
+      <span class="meta-sep">→</span>
+      <strong style="color:var(--text)">Meta: ${esc(metaTxt)}</strong>
+     </span>
+     <span class="trn-audit-col3">
+      <span class="trn-audit-state tone-${st.tone}">${esc(st.label)}</span>
+      <span class="chev" aria-hidden="true">${IC.chev}</span>
+     </span>
+    </summary>
+    <div class="trn-audit-detail">
+     <div class="row-nowrap" style="justify-content:space-between;gap:10px">
+      <label class="field grow" style="margin:0"><span class="field-lbl">Nombre del indicador</span><input data-i="trnAud" data-id="${esc(r.id)}" data-f="ind" value="${esc(clean(r.ind))}" aria-label="Indicador"></label>
+      <button type="button" class="btn-s danger" style="align-self:end" data-a="trnAudDel" data-id="${esc(r.id)}" aria-label="Quitar indicador ${esc(indName)}">${IC.x}<span>Quitar</span></button>
+     </div>
+     <div class="trn-audit-inputs">
+      ${auditCols.map(c=>`<label class="field" style="margin:0"><span class="field-lbl">${c[1]}</span><input class="mono" data-i="trnAud" data-id="${esc(r.id)}" data-f="${c[0]}" value="${esc(clean(r[c[0]]))}" placeholder="—" aria-label="${esc(indName)} ${c[1]}"></label>`).join('')}
+     </div>
+    </div>
+   </details>`;
+  }).join('')}
  </div>
- <div class="db-mob-cards">
-  ${cy.audit.map(r=>`<div class="db-mob-card">
-   <div class="row-nowrap" style="justify-content:space-between;margin-bottom:8px">
-    <input class="db-inp db-inp-main" data-i="trnAud" data-id="${esc(r.id)}" data-f="ind" value="${esc(clean(r.ind))}">
-    <button type="button" class="ib" data-a="trnAudDel" data-id="${esc(r.id)}" aria-label="Quitar indicador">${IC.x}</button>
-   </div>
-   <div class="db-mob-nums">
-    ${auditCols.map(c=>`<label class="field" style="margin:0"><span class="field-lbl">${c[1]}</span><input class="mono" data-i="trnAud" data-id="${esc(r.id)}" data-f="${c[0]}" value="${esc(clean(r[c[0]]))}" placeholder="—"></label>`).join('')}
-   </div>
-  </div>`).join('')}
- </div>
- <div class="row" style="margin-top:12px">
+ <div class="row" style="margin-top:14px">
   <input id="nAudInd" class="grow" placeholder="Nuevo indicador quincenal (ej. Dominadas estrictas)">
   <input id="nAudMeta" style="width:150px" placeholder="Meta Sem 12">
   <button type="button" class="btn-s" data-a="trnAudAdd">${IC.plus}<span>Añadir fila</span></button>
@@ -385,15 +456,29 @@ function renderTrnObjetivos(cy,wk,ph){
  <button type="button" class="btn-s" data-a="trnMacAdd" style="margin-top:10px">${IC.plus}<span>Añadir bloque de semanas</span></button>`;
 
  const achieved=cy.goals.filter(g=>trnGoalPct(g)>=100).length;
- return `<section class="card">
-  <div class="card-hd">
-   <div><h2>Objetivos y próximos hitos</h2><p class="sec" style="margin:3px 0 0;font-size:12.5px">Actualiza tus marcas en vivo o añade nuevos objetivos para este y los próximos ciclos.</p></div>
-   <span class="mono mu" style="font-size:12px">${achieved}/${cy.goals.length} logrados</span>
+ return `<section class="trn-bento-card trn-no-bar" style="margin-bottom:14px">
+  <div class="trn-blk-hd">
+   <div>
+    <span class="trn-cat-tag" style="color:var(--cat-push)">Panel de objetivos</span>
+    <h2 class="trn-blk-title">Objetivos y próximos hitos</h2>
+    <p class="trn-blk-sub">Actualiza tus marcas en vivo o añade nuevos objetivos para este y los próximos ciclos.</p>
+   </div>
+   <span class="mono" style="font-size:12.5px;font-weight:600;color:var(--ok)">${achieved}/${cy.goals.length} logrados</span>
   </div>
   <div class="seg" style="margin-bottom:14px">${fltSeg}</div>
   <div class="trn-goals-grid">${goalCards}</div>
  </section>
- ${acc('trn-audit','his','Tablero de Auditoría Quincenal',cy.audit.length+' indicadores · cada 2 domingos',auditTable)}
+ <section class="trn-bento-card trn-no-bar" style="margin-bottom:14px">
+  <div class="trn-blk-hd">
+   <div>
+    <span class="trn-cat-tag" style="color:var(--ok)">Registro de auditoría visual</span>
+    <h2 class="trn-blk-title">Tablero de Auditoría Quincenal</h2>
+    <p class="trn-blk-sub">Estado operativo inmediato por indicador. Haz clic en cualquier fila para desplegar y editar marcas quincenales.</p>
+   </div>
+   <span class="mono sec" style="font-size:12px">${cy.audit.length} indicadores</span>
+  </div>
+  ${auditPanel}
+ </section>
  ${acc('trn-macro','plan','Macrociclo Integrado ('+cy.weeks+' semanas)','Bloque activo: '+clean((cy.macro[ph.macroIdx]||{}).sem||'Sem '+wk),macroBody)}`;
 }
 
@@ -403,9 +488,10 @@ function renderTrnSemana(cy){
   const wp=cy.weekPlan.find(x=>x.d===d);
   if(!wp)return '';
   const isEd=edDay===d;
-  const nutLbl=TRN_NUT_LABELS[wp.nutType]||'Sesión única';
+  const nutLbl=TRN_NUT_LABELS[wp.nutType]||'Sesión moderada';
+  const cat=wp.rest?{key:'rest',label:'Descanso'}:(wp.nutType==='doble'?trnCatTheme(wp.morning+' empuje'):trnCatTheme(wp.morning+' traccion'));
   if(isEd){
-   return `<div class="trn-wk-card on">
+   return `<div class="trn-wk-card trn-cat-${cat.key} on">
     <div class="card-hd" style="margin-bottom:10px">
      <h2>${TRN_DAY_NAMES[d]}</h2>
      <button type="button" class="btn-s on" data-a="trnWkEd" data-d="-1">Listo</button>
@@ -425,11 +511,12 @@ function renderTrnSemana(cy){
     </div>
    </div>`;
   }
-  return `<div class="trn-wk-card${d===new Date().getDay()?' today':''}">
-   <div class="row-nowrap" style="justify-content:space-between;margin-bottom:8px">
-    <div class="row-nowrap" style="gap:8px">
-     <strong style="font-size:14px">${TRN_DAY_NAMES[d]}</strong>
-     <span class="st-txt st-${wp.rest?'idle':(wp.nutType==='doble'?'active':'done')}">${nutLbl}</span>
+  const isToday=d===new Date().getDay();
+  return `<div class="trn-wk-card trn-cat-${cat.key}${isToday?' today':''}">
+   <div class="row-nowrap" style="justify-content:space-between;margin-bottom:10px">
+    <div>
+     <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(nutLbl)}${isToday?' · HOY':''}</span>
+     <div style="font-size:15px;font-weight:650;color:var(--text);margin-top:2px">${TRN_DAY_NAMES[d]}</div>
     </div>
     <div class="row-nowrap" style="gap:6px">
      <button type="button" class="btn-s" data-a="trnGoDay" data-d="${d}">Abrir sesión</button>
@@ -437,16 +524,20 @@ function renderTrnSemana(cy){
     </div>
    </div>
    <div class="trn-wk-grid">
-    <div><span class="field-lbl">Mañana</span><p>${esc(clean(wp.morning))}</p></div>
-    <div><span class="field-lbl">Noche</span><p>${esc(clean(wp.night))}</p></div>
-    <div><span class="field-lbl">Antes de dormir</span><p>${esc(clean(wp.sleep))}</p></div>
+    <div class="trn-wk-slot"><span class="field-lbl">Mañana</span><p>${esc(clean(wp.morning)||'—')}</p></div>
+    <div class="trn-wk-slot"><span class="field-lbl">Noche</span><p>${esc(clean(wp.night)||'—')}</p></div>
+    <div class="trn-wk-slot"><span class="field-lbl">Cierre</span><p>${esc(clean(wp.sleep)||'—')}</p></div>
    </div>
   </div>`;
  }).join('');
 
- return `<section class="card">
-  <div class="card-hd">
-   <div><h2>Arquitectura Horaria Semanal</h2><p class="sec" style="margin:3px 0 0;font-size:12.5px">${esc(clean(cy.profile.morningSlot))} · ${esc(clean(cy.profile.nightSlot))}</p></div>
+ return `<section class="trn-bento-card trn-no-bar" style="margin-bottom:14px">
+  <div class="trn-blk-hd">
+   <div>
+    <span class="trn-cat-tag" style="color:var(--cat-push)">Distribución semanal</span>
+    <h2 class="trn-blk-title">Arquitectura Horaria Semanal</h2>
+    <p class="trn-blk-sub">${esc(clean(cy.profile.morningSlot))} · ${esc(clean(cy.profile.nightSlot))}</p>
+   </div>
   </div>
   <div class="trn-wk-list">${rows}</div>
  </section>
@@ -460,6 +551,7 @@ function renderTrnProtocolos(cy){
   const prots=cy.protocols.filter(p=>(clean(p.cat)||'General')===cat);
   const body=prots.map(pr=>{
    const isEd=edP===pr.id;
+   const theme=trnCatTheme(pr.cat+' '+pr.title);
    if(isEd){
     return `<div class="trn-prot-edit">
      <div class="row-nowrap" style="justify-content:space-between;margin-bottom:8px">
@@ -488,14 +580,30 @@ function renderTrnProtocolos(cy){
      </div>
     </div>`;
    }
-   const rows=pr.items.map(it=>`<div class="fd-row">
-    <div class="row-nowrap" style="justify-content:space-between;align-items:baseline">
-     <strong style="font-size:13.5px">${esc(clean(it.n))}</strong>
-     <span class="mono st-active" style="font-size:12px">${esc(clean(it.rx))}${it.rest&&it.rest!=='—'?' · '+esc(clean(it.rest)):''}</span>
+   const rows=pr.items.map(it=>{
+    const hasRest=it.rest&&it.rest!=='—';
+    return `<div class="trn-spec-row" style="grid-template-columns:minmax(0,1fr) auto">
+     <div class="trn-spec-body">
+      <div class="trn-ex-title">${esc(clean(it.n))}</div>
+      ${it.cue?`<p class="trn-ex-cue" style="margin-top:4px">${esc(clean(it.cue))}</p>`:''}
+     </div>
+     <div class="trn-spec-metrics">
+      ${it.rx?`<div class="trn-spec-cell is-primary"><span class="trn-spec-lbl">Series / Carga</span><span class="trn-spec-val">${esc(clean(it.rx))}</span></div>`:''}
+      ${hasRest?`<div class="trn-spec-cell"><span class="trn-spec-lbl">Pausa</span><span class="trn-spec-val">${esc(clean(it.rest))}</span></div>`:''}
+     </div>
+    </div>`;
+   }).join('');
+   return `<article class="trn-bento-card trn-cat-${theme.key}" style="margin-bottom:10px">
+    <div class="trn-blk-hd">
+     <div class="grow" style="min-width:0">
+      <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(theme.label)} · ${esc(clean(pr.meta))}</span>
+      <h3 class="trn-blk-title" style="font-size:15px">${esc(clean(pr.title))}</h3>
+      ${pr.zones?`<p class="trn-blk-sub">${esc(clean(pr.zones))}</p>`:''}
+     </div>
+     <button type="button" class="btn-s" data-a="trnPEd" data-id="${esc(pr.id)}">${IC.edit}<span>Editar</span></button>
     </div>
-    ${it.cue?`<p class="trn-ex-cue" style="margin-top:4px">${esc(clean(it.cue))}</p>`:''}
-   </div>`).join('');
-   return subAcc('trn-p-'+pr.id,clean(pr.title),clean(pr.meta),`<div class="row-nowrap" style="justify-content:space-between;margin-bottom:10px;gap:10px"><p class="mu" style="margin:0;font-size:12px">${esc(clean(pr.zones))}</p><button type="button" class="btn-s" data-a="trnPEd" data-id="${esc(pr.id)}">${IC.edit}<span>Editar</span></button></div>${rows}`);
+    <div class="trn-ex-list">${rows}</div>
+   </article>`;
   }).join('');
   return acc('trn-cat-'+cat,'layers',cat,prots.length+(prots.length===1?' protocolo':' protocolos'),body);
  }).join('');
@@ -508,10 +616,13 @@ function renderTrnNutricion(cy){
  const P=cy.profile;
  const curBmi=trnBmi(P.weightKg,P.heightM);
  const tgtBmi=trnBmi(P.annualTargetKg,P.heightM);
- const dayCards=cy.nutritionDays.map(n=>`<div class="fd-row">
-  <div class="row-nowrap" style="justify-content:space-between;margin-bottom:8px">
-   <div><strong>${esc(clean(n.label))}</strong><div class="mu" style="font-size:12px">${esc(clean(n.sub))}</div></div>
-   <span class="mono st-active" style="font-size:14px;font-weight:600">${n.kcal} kcal</span>
+ const dayCards=cy.nutritionDays.map(n=>`<div class="trn-bento-card trn-cat-${n.type==='doble'?'push':(n.type==='unica'?'warm':'rest')}" style="margin-bottom:10px">
+  <div class="row-nowrap" style="justify-content:space-between;margin-bottom:10px">
+   <div>
+    <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>${esc(clean(n.sub))}</span>
+    <div style="font-size:15px;font-weight:650;color:var(--text);margin-top:2px">${esc(clean(n.label))}</div>
+   </div>
+   <span class="mono" style="font-size:16px;font-weight:700;color:var(--cat-color,var(--accent-hi))">${n.kcal} kcal</span>
   </div>
   <div class="grid-3" style="margin-bottom:8px">
    <label class="field" style="margin:0"><span class="field-lbl">Calorías</span><input type="number" data-i="trnNut" data-id="${esc(n.id)}" data-f="kcal" value="${n.kcal}"></label>
@@ -568,10 +679,13 @@ function renderTrnNutricion(cy){
  </div>
  <button type="button" class="btn-s" data-a="trnLadAdd" style="margin-top:10px">${IC.plus}<span>Añadir peldaño calórico</span></button>`;
 
- return `<section class="card">
-  <div class="card-hd">
-   <h2>Perfil Antropométrico y Proyección</h2>
-   <span class="mono st-active" data-trn-bmi-hdr="1" style="font-size:12px">IMC ${curBmi.toFixed(1)} → ${tgtBmi.toFixed(1)}</span>
+ return `<section class="trn-bento-card trn-cat-warm" style="margin-bottom:14px">
+  <div class="trn-blk-hd">
+   <div>
+    <span class="trn-cat-tag"><i class="trn-cat-swatch" aria-hidden="true"></i>Biometría y energía</span>
+    <h2 class="trn-blk-title">Perfil Antropométrico y Proyección</h2>
+   </div>
+   <span class="mono" data-trn-bmi-hdr="1" style="font-size:13px;font-weight:600;color:var(--cat-warm)">IMC ${curBmi.toFixed(1)} → ${tgtBmi.toFixed(1)}</span>
   </div>
   <div class="grid-3">
    <label class="field"><span class="field-lbl">Estatura (m)</span><input type="number" step="0.01" data-i="trnProfNum" data-f="heightM" value="${P.heightM}"></label>
@@ -601,6 +715,7 @@ V.trn=()=>{
  const tgtBmi=trnBmi(cy.profile.annualTargetKg,cy.profile.heightM);
  const activeWp=cy.weekPlan.find(x=>x.d===activeDayIdx)||cy.weekPlan[0];
  const activeNut=cy.nutritionDays.find(n=>n.type===activeWp.nutType)||cy.nutritionDays[0];
+ const wkPct=Math.max(4,Math.min(100,Math.round((wk/Math.max(1,cy.weeks||12))*100)));
 
  const cycleSel=T.cycles.length>1?`<select class="db-switcher" style="max-width:260px" data-c="trnCycleSel" aria-label="Cambiar ciclo de entrenamiento">${T.cycles.map(c=>`<option value="${esc(c.id)}"${c.id===cy.id?' selected':''}>${esc(clean(c.name))}</option>`).join('')}</select>`:'';
  const wkOpts=Array.from({length:Math.max(1,cy.weeks||12)},(_,i)=>`<option value="${i+1}"${cy.manualWeek===i+1?' selected':''}>Sem ${i+1}</option>`).join('');
@@ -630,10 +745,24 @@ V.trn=()=>{
    <button type="button" class="btn-s" data-a="openModal" data-m="cfgTrn">${IC.sliders}<span>Configurar plan</span></button>
   </div>
  </div>
- <div class="kpi-strip">
-  <div class="kpi"><span class="kpi-lbl">Ciclo activo</span><span class="kpi-val">Sem ${wk}/${cy.weeks}</span><span class="kpi-sub">${esc(ph.hsName)} · Bloque ${ph.legCode}</span></div>
-  <div class="kpi"><span class="kpi-lbl">${isTodayDay?'Ejecución de hoy':'Sesión '+TRN_DAY_NAMES[activeDayIdx]}</span><span class="kpi-val">${st.done}/${st.total}</span><span class="kpi-sub">${st.pct}% · ${activeNut?activeNut.kcal+' kcal':''}</span></div>
-  <div class="kpi"><span class="kpi-lbl">Peso e IMC</span><span class="kpi-val">${cy.profile.weightKg} kg</span><span class="kpi-sub">IMC ${curBmi.toFixed(1)} → ${cy.profile.annualTargetKg} kg (${tgtBmi.toFixed(1)})</span></div>
+ <div class="trn-bento-kpis">
+  <div class="trn-bento-tile" style="--cat-color:var(--cat-push)">
+   <div class="trn-bento-tile-hd"><span class="trn-bento-lbl">Ciclo activo</span><span class="mono" style="font-size:11px;color:var(--cat-push)">Bloque ${ph.legCode}</span></div>
+   <span class="trn-bento-val">Sem ${wk}/${cy.weeks}</span>
+   <span class="trn-bento-sub">${esc(ph.hsName)}</span>
+   <div class="trn-bento-bar"><i style="width:${wkPct}%"></i></div>
+  </div>
+  <div class="trn-bento-tile" style="--cat-color:${st.pct>=100?'var(--ok)':'var(--cat-mob)'}">
+   <div class="trn-bento-tile-hd"><span class="trn-bento-lbl">${isTodayDay?'Ejecución de hoy':'Sesión '+TRN_DAY_NAMES[activeDayIdx]}</span><span class="mono" style="font-size:11px;color:var(--cat-mob)">${st.pct}%</span></div>
+   <span class="trn-bento-val">${st.done}/${st.total}</span>
+   <span class="trn-bento-sub">${activeNut?activeNut.kcal+' kcal objetivo':'Ejercicios completados'}</span>
+   <div class="trn-bento-bar"><i style="width:${st.pct}%"></i></div>
+  </div>
+  <div class="trn-bento-tile" style="--cat-color:var(--cat-warm)">
+   <div class="trn-bento-tile-hd"><span class="trn-bento-lbl">Peso e IMC</span><span class="mono" style="font-size:11px;color:var(--cat-warm)">IMC ${curBmi.toFixed(1)}</span></div>
+   <span class="trn-bento-val">${cy.profile.weightKg} kg</span>
+   <span class="trn-bento-sub">Meta anual: ${cy.profile.annualTargetKg} kg (IMC ${tgtBmi.toFixed(1)})</span>
+  </div>
  </div>
  <div class="seg">${navSeg}</div>
  ${body}`;

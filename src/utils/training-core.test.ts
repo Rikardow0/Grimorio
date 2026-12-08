@@ -8,6 +8,9 @@ import {
   acroPhaseForWeek,
   calcGoalProgress,
   flexProtocolForDay,
+  classifyExerciseCategory,
+  splitExerciseSpec,
+  summarizeAuditRow,
 } from './training-core';
 
 test('calcBmi matches PDF anthropometric baseline and annual target', () => {
@@ -76,4 +79,46 @@ test('flexProtocolForDay alternates lateral (L,X,V,D) and frontal (M,J,S)', () =
   assert.equal(flexProtocolForDay(2), 'frontal');
   assert.equal(flexProtocolForDay(4), 'frontal');
   assert.equal(flexProtocolForDay(6), 'frontal');
+});
+
+test('classifyExerciseCategory maps categories to semantic lateral color themes', () => {
+  assert.equal(classifyExerciseCategory('Empuje tren superior').key, 'push');
+  assert.equal(classifyExerciseCategory('Tracción o espalda').key, 'pull');
+  assert.equal(classifyExerciseCategory('Bloque Principal B (Editable)').key, 'pull');
+  assert.equal(classifyExerciseCategory('Calentamiento General Articular').key, 'warm');
+  assert.equal(classifyExerciseCategory('Movilidad y Enfriamiento').key, 'mob');
+  assert.equal(classifyExerciseCategory('Core y estabilidad').key, 'core');
+  assert.equal(classifyExerciseCategory('Descanso total').key, 'rest');
+});
+
+test('splitExerciseSpec extracts trailing quantitative specs cleanly', () => {
+  assert.deepEqual(splitExerciseSpec('Empuje tren superior (3 × 10)'), {
+    name: 'Empuje tren superior',
+    spec: '3 × 10',
+  });
+  assert.deepEqual(splitExerciseSpec('Movilidad articular (5 min)'), {
+    name: 'Movilidad articular',
+    spec: '5 min',
+  });
+  assert.deepEqual(splitExerciseSpec('Bloque Principal (Editable)'), {
+    name: 'Bloque Principal (Editable)',
+    spec: '',
+  });
+});
+
+test('summarizeAuditRow derives traffic-light status and latest checkpoint', () => {
+  const empty = summarizeAuditRow({ base: '', s2: '', s4: '', meta: '4+' });
+  assert.equal(empty.tone, 'idle');
+  assert.equal(empty.label, 'Sin registrar');
+
+  const baseOnly = summarizeAuditRow({ base: '70', s2: '', meta: '72' });
+  assert.equal(baseOnly.tone, 'warn');
+  assert.equal(baseOnly.label, 'Base fijada');
+  assert.equal(baseOnly.latestValue, '70');
+
+  const active = summarizeAuditRow({ base: '70', s2: '70.5', s4: '71.2', meta: '74' });
+  assert.equal(active.tone, 'ok');
+  assert.equal(active.label, 'En seguimiento');
+  assert.equal(active.latestLabel, 'Sem 4');
+  assert.equal(active.latestValue, '71.2');
 });
