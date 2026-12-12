@@ -47,6 +47,10 @@ export const MOTION_CATALOG: MotionGuide[] = [
   { id: 'arm-balance', label: 'Balance isométrico en brazos', category: 'Técnica', file: './assets/motion/arm-balance.svg', hint: 'Sostén estático sobre brazos y costado' },
   { id: 'dynamic-sweep', label: 'Barrido y rotación dinámica', category: 'Técnica', file: './assets/motion/dynamic-sweep.svg', hint: 'Impulso circular amplio de piernas' },
   { id: 'acro-tuck', label: 'Salto y giro acrobático', category: 'Técnica', file: './assets/motion/acro-tuck.svg', hint: 'Despegue vertical y rotación aérea' },
+  { id: 'acro-backflip', label: 'Mortal atrás estático', category: 'Acrobacia', file: './assets/motion/acro-backflip.svg', hint: 'Despegue vertical en el sitio y giro hacia atrás' },
+  { id: 'acro-frontflip', label: 'Front flip corriendo', category: 'Acrobacia', file: './assets/motion/acro-frontflip.svg', hint: 'Carrera de impulso, rechazo y mortal hacia adelante' },
+  { id: 'acro-sideflip', label: 'Sideflip lateral', category: 'Acrobacia', file: './assets/motion/acro-sideflip.svg', hint: 'Impulso lateral y rotación hombro sobre hombro' },
+  { id: 'acro-triple-combo', label: 'Combo: Back + Front + Side', category: 'Acrobacia', file: './assets/motion/acro-triple-combo.svg', hint: 'Los tres ejes juntos: mortal atrás, front flip y sideflip' },
   { id: 'v-up-core', label: 'Compresión en V / Elevaciones', category: 'Core', file: './assets/motion/v-up-core.svg', hint: 'Cierre explosivo de torso y piernas' },
   { id: 'side-wipers', label: 'Rotación lateral (Oblicuos)', category: 'Core', file: './assets/motion/side-wipers.svg', hint: 'Control rotacional de piernas en piso' },
   { id: 'lower-squat', label: 'Sentadilla / Tren inferior', category: 'Piernas', file: './assets/motion/lower-squat.svg', hint: 'Sentadilla unilateral, búlgara o lateral' },
@@ -92,6 +96,10 @@ export function suggestMotionForExercise(
   if (/handstand|invertid|parada|paradismo|shrug|toe\s*pull/.test(main)) return pick('wall-handstand');
   if (/freeze|balance.*brazo|sosten.*isometr/.test(main)) return pick('arm-balance');
   if (/barrido|campana|flare|vueltas/.test(main)) return pick('dynamic-sweep');
+  if (/combo.*(flip|mortal|acro)|3\s*ejes|4\s*ejes|back.*front.*side/.test(main)) return pick('acro-triple-combo');
+  if (/back\s*flip|mortal\s*(hacia\s*)?atras/.test(main)) return pick('acro-backflip');
+  if (/front\s*flip|mortal\s*(hacia\s*)?(adelante|frontal)/.test(main)) return pick('acro-frontflip');
+  if (/side\s*flip|mortal\s*lateral/.test(main)) return pick('acro-sideflip');
   if (/mortal|flip|acrobac|giro\s*aereo|salto\s*mortal/.test(main)) return pick('acro-tuck');
   if (/limpiaparabrisas|wiper|oblicu/.test(main)) return pick('side-wipers');
   if (/dragon\s*flag|v-?up|compresion.*(straddle|en\s*v)|elevacion(es)?\s*en\s*v/.test(main)) return pick('v-up-core');

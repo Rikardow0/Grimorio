@@ -1,5 +1,11 @@
 import { initializeApp } from 'firebase/app';
 import {
+  getAnalytics,
+  isSupported,
+  logEvent,
+  type Analytics,
+} from 'firebase/analytics';
+import {
   getAuth,
   initializeAuth,
   indexedDBLocalPersistence,
@@ -31,7 +37,13 @@ import {
   serverTimestamp,
   type Firestore,
 } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import rawFirebaseConfig from '../firebase-applet-config.json';
+import {
+  ANALYTICS_ORIGIN,
+  sanitizeAnalyticsEventName,
+  sanitizeAnalyticsParams,
+  type AnalyticsEventParams,
+} from './utils/analytics-events';
 import {
   SECTION_KEYS,
   buildFirebaseAuthSettingsUrl,
@@ -49,6 +61,11 @@ import {
   type ProfileRecord,
   type SectionKey,
 } from './utils/profile-schema';
+
+const firebaseConfig = {
+  ...rawFirebaseConfig,
+  measurementId: rawFirebaseConfig.measurementId || 'G-R4MDV8CRD1',
+};
 
 export enum OperationType {
   CREATE = 'create',
@@ -112,6 +129,62 @@ function createAuth(): Auth {
 
 export const db = createFirestore();
 export const auth = createAuth();
+
+let analyticsInstance: Analytics | null = null;
+let analyticsResolved = false;
+const pendingAnalyticsEvents: Array<{ name: string; params: AnalyticsEventParams }> = [];
+
+function emitAnalyticsEvent(name: string, params?: Record<string, unknown>): void {
+  const safeName = sanitizeAnalyticsEventName(name);
+  const safeParams = sanitizeAnalyticsParams(params);
+  if (!analyticsResolved) {
+    if (pendingAnalyticsEvents.length < 25) {
+      pendingAnalyticsEvents.push({ name: safeName, params: safeParams });
+    }
+    return;
+  }
+  if (!analyticsInstance) return;
+  try {
+    logEvent(analyticsInstance, safeName, safeParams);
+  } catch {
+    // Never interrupt app execution if analytics is blocked by an ad blocker or browser policy.
+  }
+}
+
+async function initAnalyticsSafely(): Promise<Analytics | null> {
+  try {
+    const supported = await isSupported();
+    if (!supported) {
+      analyticsResolved = true;
+      pendingAnalyticsEvents.length = 0;
+      return null;
+    }
+    analyticsInstance = getAnalytics(app);
+    analyticsResolved = true;
+    try {
+      logEvent(analyticsInstance, 'app_abierta', { origen: ANALYTICS_ORIGIN });
+    } catch {
+      // Ignore blocked analytics beacons
+    }
+    while (pendingAnalyticsEvents.length > 0) {
+      const next = pendingAnalyticsEvents.shift();
+      if (!next) continue;
+      try {
+        logEvent(analyticsInstance, next.name, next.params);
+      } catch {
+        // Ignore blocked analytics beacons
+      }
+    }
+    return analyticsInstance;
+  } catch {
+    analyticsResolved = true;
+    analyticsInstance = null;
+    pendingAnalyticsEvents.length = 0;
+    return null;
+  }
+}
+
+export const analyticsReady = initAnalyticsSafely();
 
 export function handleFirestoreError(
   error: unknown,
@@ -655,6 +728,11 @@ async function createProfile(
   }
 
   await setActiveProfile(uid, profileId);
+  emitAnalyticsEvent('elemento_creado', {
+    modulo: 'perfiles',
+    accion: 'crear_perfil',
+    origen: ANALYTICS_ORIGIN,
+  });
 
   return {
     id: profileId,
@@ -684,6 +762,12 @@ async function updateProfile(
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
+
+  emitAnalyticsEvent('elemento_modificado', {
+    modulo: 'perfiles',
+    accion: 'actualizar_perfil',
+    origen: ANALYTICS_ORIGIN,
+  });
 
   return {
     id: profileId,
@@ -771,6 +855,7 @@ export interface GrimorioBridgeApi {
   setActiveProfile: typeof setActiveProfile;
   deleteProfile: typeof deleteProfile;
   formatAuthError: typeof formatAuthError;
+  trackEvent: (eventName: string, params?: Record<string, unknown>) => void;
 }
 
 const bridgeApi: GrimorioBridgeApi = {
@@ -791,6 +876,7 @@ const bridgeApi: GrimorioBridgeApi = {
   setActiveProfile,
   deleteProfile,
   formatAuthError,
+  trackEvent: emitAnalyticsEvent,
 };
 
 declare global {

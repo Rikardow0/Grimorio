@@ -91,7 +91,11 @@ const IC={
  shield:svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',16),
  cloud:svg('<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',16),
  dumbbell:svg('<path d="M6.5 6.5h2v11h-2z"/><path d="M15.5 6.5h2v11h-2z"/><path d="M3.5 9h3v6h-3z"/><path d="M17.5 9h3v6h-3z"/><line x1="8.5" y1="12" x2="15.5" y2="12"/>',17),
- spark:svg('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4"/><path d="M21 5h-4"/><path d="M5 17v4"/><path d="M7 19H3"/>',15)
+ spark:svg('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4"/><path d="M21 5h-4"/><path d="M5 17v4"/><path d="M7 19H3"/>',15),
+ bell:svg('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',16),
+ bellOff:svg('<path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/>',16),
+ download:svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',15),
+ smartphone:svg('<rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',15)
 };
 const BOOK_SVG_LG='<svg class="book-logo" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="bk-left"><path d="M12 6.5C10.1 4.9 7.5 4.4 4 4.8v12.8c3.5-.4 6.1.1 8 1.7"/><line x1="6.6" y1="8.8" x2="9.4" y2="9.3" stroke-width="1.3" opacity="0.7"/><line x1="6.6" y1="12.2" x2="9.4" y2="12.7" stroke-width="1.3" opacity="0.7"/></g><g class="bk-right"><path d="M12 6.5c1.9-1.6 4.5-2.1 8-1.7v12.8c-3.5-.4-6.1.1-8 1.7"/><line x1="14.6" y1="9.3" x2="17.4" y2="8.8" stroke-width="1.3" opacity="0.7"/><line x1="14.6" y1="12.7" x2="17.4" y2="12.2" stroke-width="1.3" opacity="0.7"/></g><path class="bk-page" d="M12 6.5c1.6-1.3 3.7-1.7 6.5-1.5v11.6c-2.8-.2-4.9.2-6.5 1.5z" fill="currentColor" fill-opacity="0.22"/><line class="bk-spine" x1="12" y1="6.5" x2="12" y2="19.3"/></svg>';
 const GOOGLE_SVG='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3c-1.07.72-2.45 1.15-4.08 1.15-3.14 0-5.8-2.12-6.75-4.97H1.25v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.25 14.27a7.2 7.2 0 0 1 0-4.54v-3.1H1.25a12 12 0 0 0 0 10.74l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.25 6.63l4 3.1c.95-2.85 3.61-4.97 6.75-4.97z"/></svg>';
@@ -146,7 +150,8 @@ const ui={
  libHideDone:false,xHideDone:false,
  trv:'hoy',trd:null,trgF:'',trgId:'',trEdDay:null,trEdP:'',
  trHideDone:false,trHideGoalsDone:false,trCompact:false,trBaseDismissed:false,
- stDays:[1,3,5],refEdit:null,refView:null
+ stDays:[1,3,5],refEdit:null,refView:null,
+ ntfDays:[1,2,3,4,5,6,0],ntfDraftTitle:'',ntfDraftBody:'',ntfDraftTime:'09:00',ntfDraftTab:'hoy'
 };
 const aiFill={
  busy:false,
@@ -163,6 +168,7 @@ const aiFill={
 };
 const dirty={core:false,days:{}},alerted={},last={};
 
+/* __NOTIF_CORE_PLACEHOLDER__ */
 /* __SEEDS_PLACEHOLDER__ */
 
 const ESTADOS=['Por Empezar','Leyendo','Completado','Pausado'];
@@ -229,10 +235,41 @@ function mergeSeed3(){
  C.tbl3=1;mark(1);
 }
 function syncToday(){const k=key();if(k!==today){today=k;D(today)}return today}
+const GA_ORIGIN='NoMuchedumbre';
+const gaQueue=[],gaThrottle={};
+function trackGaEvent(name,params){
+ try{
+  const p=Object.assign({origen:GA_ORIGIN},params||{});
+  const sig=name+':'+(p.modulo||'')+':'+(p.accion||'');
+  const now=Date.now();
+  if(gaThrottle[sig]&&now-gaThrottle[sig]<1200)return;
+  gaThrottle[sig]=now;
+  if(bridge&&typeof bridge.trackEvent==='function'){bridge.trackEvent(name,p)}
+  else if(gaQueue.length<25){gaQueue.push([name,p])}
+ }catch(e){}
+}
+function trackGrimorioLog(msg){
+ const txt=String(msg||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+ if(!txt)return;
+ if(/\b(elimino|borro|quito)\b/.test(txt)&&!/\b(creo|creado|creada|anadio|anadido|anadida|agrego|agregado|actualizo|edito|modifico|guardo)\b/.test(txt))return;
+ let modulo='general';
+ if(/^entrenamiento\b|^ejercicio\b/.test(txt))modulo='entrenamiento';
+ else if(/^libros\b|^audiolibros\b|^series\b|^mangas\b|^anime\b|^biblioteca\b/.test(txt))modulo='biblioteca';
+ else if(/^rutina|^habito|^consumo/.test(txt))modulo='rutinas_habitos';
+ else if(/^letra|^estudio/.test(txt))modulo='estudio_lirico';
+ else if(/^investigacion/.test(txt))modulo='investigacion';
+ else if(/^base de datos|^datos\b|^tabla|^fila|^columna/.test(txt))modulo='base_datos';
+ else if(/^planeacion|^mes\b|^hito|^panel\b/.test(txt))modulo='planeacion';
+ else if(/^rol ia|^asistente ia/.test(txt))modulo='asistente_ia';
+ else if(/^perfil/.test(txt))modulo='perfiles';
+ const isCreate=/\b(creo|creado|creada|anadio|anadido|anadida|agrego|agregado|agregada|nuevo|nueva|registro|importo|duplico|sello|sellada)\b/.test(txt);
+ trackGaEvent(isCreate?'elemento_creado':'elemento_modificado',{modulo,accion:isCreate?'crear':'modificar',origen:GA_ORIGIN});
+}
 function lg(s,once){
  const tk=syncToday(),e=D(tk),a=e.lg||(e.lg=[]),cs=clean(s),nowTs=Date.now();
  if(cs&&!(once&&a.some(x=>x.s===cs))){a.push({t:nowTs,s:cs});if(a.length>300)a.shift()}
  e.edits=(e.edits||0)+1;e.updatedAt=nowTs;
+ if(cs)trackGrimorioLog(cs);
  mark(0,tk);
 }
 
@@ -940,6 +977,12 @@ const AuthFlow={
 
 function connectFirebaseBridge(api){
  AuthFlow.init(api);
+ if(api&&typeof api.trackEvent==='function'){
+  while(gaQueue.length){
+   const item=gaQueue.shift();
+   if(item)try{api.trackEvent(item[0],item[1])}catch(e){}
+  }
+ }
 }
 window.__grimorioOnBridgeReady=connectFirebaseBridge;
 window.addEventListener('online',()=>{if(authSt.status==='signedIn'&&!authSt.cloudReady)void AuthFlow.retryCloudSync()});
@@ -2137,11 +2180,12 @@ V.pan=()=>{
 /* __TRAINING_PLACEHOLDER__ */
 
 /* ==================== MODALES (REVELACIÓN PROGRESIVA) ==================== */
-function openModal(type){ui.modal=type;renderModal();$('#modalBg').classList.add('open');const f=$('#modalBox input, #modalBox textarea');if(f)setTimeout(()=>f.focus(),40)}
-function closeModal(){ui.modal=null;ui.pk='';$('#modalBg').classList.remove('open');$('#modalBox').innerHTML=''}
+function openModal(type){ui.modal=type;renderModal();$('#modalBg').classList.add('open');const f=$('#modalBox input:not([type="checkbox"]), #modalBox textarea');if(f&&type!=='notifications')setTimeout(()=>f.focus(),40)}
+function closeModal(){ui.modal=null;ui.pk='';$('#modalBg').classList.remove('open');const box=$('#modalBox');box.classList.remove('modal-wide');box.innerHTML=''}
 
 function renderModal(){
- const m=ui.modal,box=$('#modalBox');if(!m){box.innerHTML='';return}
+ const m=ui.modal,box=$('#modalBox');if(!m){box.classList.remove('modal-wide');box.innerHTML='';return}
+ box.classList.toggle('modal-wide',m==='notifications'||m==='aiFill');
  const hd=t=>`<div class="modal-hd"><h3 id="modalTitle">${esc(t)}</h3><button type="button" class="ib" data-a="closeModal" aria-label="Cerrar modal">${IC.x}</button></div>`;
  if(m==='pick'){
   const f=fieldOf(ui.pk);if(!f){closeModal();return}
@@ -2317,7 +2361,583 @@ function renderModal(){
   box.innerHTML=renderRefImgModal(m,hd);
  }else if(m==='aiFill'){
   box.innerHTML=renderAiFillModal(hd);
+ }else if(m==='notifications'){
+  box.innerHTML=renderNotifModal(hd);
  }
+}
+
+/* ==================== SISTEMA DE NOTIFICACIONES (PC + CELULAR / PWA) ==================== */
+function NTF(){
+ if(!S.core.notif||typeof S.core.notif!=='object'){
+  S.core.notif=GrimorioNotifCore.createDefaultNotifConfig();
+ }else{
+  S.core.notif=GrimorioNotifCore.normalizeNotifConfig(S.core.notif);
+ }
+ return S.core.notif;
+}
+
+const NotifSys=(()=>{
+ let swReg=null;
+ let pwaPrompt=null;
+ let delayedTimer=null;
+ let banners=[];
+
+ function isStandalone(){
+  try{
+   return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  }catch(_){return false}
+ }
+ function isIos(){
+  try{
+   const ua=navigator.userAgent||'';
+   return /iPad|iPhone|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  }catch(_){return false}
+ }
+ function supportsOsNotif(){
+  return typeof window!=='undefined'&&'Notification' in window;
+ }
+ function perm(){
+  if(!supportsOsNotif())return 'unsupported';
+  try{return Notification.permission||'default'}catch(_){return 'unsupported'}
+ }
+
+ function firedStorageKey(tk){return 'grimorio_notif_fired_'+(tk||today)}
+ function loadFired(tk){
+  try{
+   const raw=localStorage.getItem(firedStorageKey(tk));
+   return raw?JSON.parse(raw):{};
+  }catch(_){return {}}
+ }
+ function saveFired(tk,map){
+  try{localStorage.setItem(firedStorageKey(tk),JSON.stringify(map))}catch(_){}
+ }
+
+ function initSw(){
+  if(!('serviceWorker' in navigator))return;
+  if(location.protocol!=='https:'&&location.protocol!=='http:')return;
+  navigator.serviceWorker.register('./sw.js').then(reg=>{
+   swReg=reg;
+   syncBell();
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',ev=>{
+   const msg=ev&&ev.data;
+   if(msg&&msg.type==='NOTIF_NAV'&&msg.tab){
+    goTab(msg.tab);
+   }
+  });
+ }
+
+ function initInstallPrompt(){
+  window.addEventListener('beforeinstallprompt',e=>{
+   e.preventDefault();
+   pwaPrompt=e;
+   if(ui.modal==='notifications')renderModal();
+  });
+  window.addEventListener('appinstalled',()=>{
+   pwaPrompt=null;
+   toast('Grimorio instalado en este dispositivo');
+   if(ui.modal==='notifications')renderModal();
+  });
+ }
+
+ function handleHashTab(){
+  try{
+   const m=/tab=([a-z]+)/i.exec(location.hash||'');
+   if(m&&m[1]){
+    goTab(m[1]);
+   }
+  }catch(_){}
+ }
+
+ function goTab(tab){
+  const valid=['pan','hoy','trn','rut','his','lib','lyr'];
+  if(!valid.includes(tab))return;
+  ui.tab=tab;
+  if(tab==='pan')ui.mv='pan';
+  if(isUnlocked()){render()}
+ }
+
+ function buildContext(){
+  const tk=today;
+  const wd=new Date().getDay();
+  const e=D(tk);
+  const c=S.core;
+  const pendingHabitsCount=(c.hab||[]).filter(h=>!(e.h&&e.h[h.id])).length;
+  let training={isRestDay:true,hasMorning:false,hasNight:false,morningDone:false,nightDone:false};
+  try{
+   if(typeof curTrn==='function'&&typeof trnDayBlocks==='function'&&typeof trnDayLog==='function'){
+    const cy=curTrn();
+    if(cy&&Array.isArray(cy.weekPlan)&&cy.weekPlan.length){
+     const curWk=typeof trnCurrentWeek==='function'?trnCurrentWeek(cy):1;
+     const {wp,blocks}=trnDayBlocks(cy,wd,curWk);
+     const log=trnDayLog(tk);
+     const mBlk=blocks[0],nBlk=blocks[1];
+     const mHas=!!(mBlk&&(mBlk.items.length||mBlk.summary));
+     const nHas=!!(nBlk&&(nBlk.items.length||nBlk.summary));
+     const mDone=!!(mBlk&&mBlk.items.length>0&&mBlk.items.every(it=>log.ck&&log.ck[it.key]));
+     const nDone=!!(nBlk&&nBlk.items.length>0&&nBlk.items.every(it=>log.ck&&log.ck[it.key]));
+     training={
+      isRestDay:!!(wp&&wp.rest),
+      hasMorning:mHas,
+      hasNight:nHas,
+      morningTitle:mBlk?clean(mBlk.summary):'',
+      nightTitle:nBlk?clean(nBlk.summary):'',
+      morningDone:mDone,
+      nightDone:nDone
+     };
+    }
+   }
+  }catch(_){}
+  return {
+   todayKey:tk,
+   weekday:wd,
+   routines:(c.rut||[]).map(r=>({id:r.id,n:clean(r.n),t:r.t,d:Array.isArray(r.d)?r.d:[]})),
+   doneRoutineIds:e.r||{},
+   training,
+   pendingHabitsCount,
+   hasBedTime:!!e.bed
+  };
+ }
+
+ function playChime(){
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(!AC)return;
+   const ctx=new AC();
+   const now=ctx.currentTime;
+   [587.33,880].forEach((freq,i)=>{
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(freq,now+i*0.13);
+    gain.gain.setValueAtTime(0.001,now+i*0.13);
+    gain.gain.exponentialRampToValueAtTime(0.08,now+i*0.13+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+i*0.13+0.34);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now+i*0.13);
+    osc.stop(now+i*0.13+0.36);
+   });
+   setTimeout(()=>{try{ctx.close()}catch(_){}},700);
+  }catch(_){}
+ }
+
+ function renderBanners(){
+  const host=$('#notifBannerHost');
+  if(!host)return;
+  const tabLabels={pan:'Panel',hoy:'Registro de hoy',trn:'Entrenamiento',rut:'Rutinas',lib:'Biblioteca',his:'Historial',lyr:'Estudio lírico'};
+  host.innerHTML=banners.map(b=>`<div class="notif-card" data-testid="notif-banner" role="alert">
+   <div class="notif-card-hd">
+    <div class="notif-card-title">
+     <span class="notif-card-ico" aria-hidden="true">${IC.bell}</span>
+     <span>${esc(clean(b.title))}</span>
+    </div>
+    <button type="button" class="ib" data-a="ntfDismiss" data-id="${esc(b.id)}" aria-label="Cerrar alerta">${IC.x}</button>
+   </div>
+   ${b.body?`<p class="notif-card-body">${esc(clean(b.body))}</p>`:''}
+   <div class="notif-card-ft">
+    <span class="notif-card-meta">${esc(b.time||hm())} · ${esc(tabLabels[b.tab]||'Grimorio')}</span>
+    <button type="button" class="btn-s" data-a="ntfJump" data-id="${esc(b.id)}" data-tab="${esc(b.tab||'hoy')}">Abrir</button>
+   </div>
+  </div>`).join('');
+ }
+
+ function dismissBanner(id){
+  banners=banners.filter(b=>b.id!==id);
+  renderBanners();
+ }
+
+ function showBanner(item){
+  const id='nb_'+uid();
+  banners=[{id,title:item.title,body:item.body,time:item.time||hm(),tab:item.tab||'hoy'},...banners].slice(0,3);
+  renderBanners();
+  setTimeout(()=>dismissBanner(id),12000);
+ }
+
+ async function showOsNotification(item,cfg){
+  if(perm()!=='granted')return false;
+  const payload={
+   title:clean(item.title)||'Grimorio',
+   body:clean(item.body)||'',
+   tag:item.tag||'grimorio-alert',
+   tab:item.tab||'hoy',
+   silent:!cfg.sound,
+   vibrate:cfg.vibrate?[120,60,140]:[]
+  };
+  try{
+   let reg=swReg;
+   if(!reg&&'serviceWorker' in navigator){
+    reg=await Promise.race([
+     navigator.serviceWorker.ready,
+     new Promise(r=>setTimeout(()=>r(null),600))
+    ]);
+    if(reg)swReg=reg;
+   }
+   if(reg&&typeof reg.showNotification==='function'){
+    const opts={
+     body:payload.body,
+     icon:'./pwa-192x192.png',
+     badge:'./pwa-192x192.png',
+     tag:payload.tag,
+     renotify:true,
+     silent:payload.silent,
+     data:{tab:payload.tab,url:'./#tab='+encodeURIComponent(payload.tab)}
+    };
+    if(payload.vibrate.length)opts.vibrate=payload.vibrate;
+    await reg.showNotification(payload.title,opts);
+    return true;
+   }
+  }catch(_){}
+  try{
+   const n=new Notification(payload.title,{
+    body:payload.body,
+    icon:'./pwa-192x192.png',
+    tag:payload.tag,
+    silent:payload.silent
+   });
+   n.onclick=()=>{window.focus();goTab(payload.tab);n.close()};
+   return true;
+  }catch(_){return false}
+ }
+
+ async function dispatch(item){
+  const cfg=NTF();
+  showBanner(item);
+  if(cfg.sound)playChime();
+  if(cfg.vibrate&&navigator.vibrate){try{navigator.vibrate([120,60,140])}catch(_){}}
+  await showOsNotification(item,cfg);
+ }
+
+ async function requestPermission(){
+  if(!supportsOsNotif()){
+   toast(isIos()&&!isStandalone()
+    ?'En iPhone/iPad primero añade Grimorio a la pantalla de inicio para activar alertas.'
+    :'Este navegador no admite notificaciones del sistema; verás avisos dentro de Grimorio.');
+   if(ui.modal==='notifications')renderModal();
+   return;
+  }
+  try{
+   const res=await Notification.requestPermission();
+   syncBell();
+   if(ui.modal==='notifications')renderModal();
+   if(res==='granted'){
+    toast('Notificaciones activadas en este dispositivo');
+    await dispatch({
+     title:'Grimorio conectado',
+     body:'Las notificaciones ya están listas en este dispositivo.',
+     time:hm(),
+     tab:ui.tab||'hoy',
+     tag:'grimorio-welcome'
+    });
+   }else if(res==='denied'){
+    toast('Permiso bloqueado. Actívalo desde el candado o ajustes del navegador.');
+   }
+  }catch(_){
+   toast('No se pudo solicitar el permiso de notificaciones.');
+  }
+ }
+
+ async function installApp(){
+  if(!pwaPrompt)return;
+  try{
+   pwaPrompt.prompt();
+   const choice=await pwaPrompt.userChoice;
+   if(choice&&choice.outcome==='accepted'){
+    toast('Instalando Grimorio en tu dispositivo…');
+   }
+   pwaPrompt=null;
+   if(ui.modal==='notifications')renderModal();
+  }catch(_){}
+ }
+
+ function testNow(){
+  dispatch({
+   title:'Prueba de notificación · Grimorio',
+   body:'Así recibirás tus alertas configuradas en PC y celular.',
+   time:hm(),
+   tab:ui.tab||'hoy',
+   tag:'grimorio-test-'+Date.now()
+  });
+ }
+
+ function testDelayed(ms=5000){
+  clearTimeout(delayedTimer);
+  const secs=Math.round(ms/1000);
+  toast('Notificación programada en '+secs+' segundos. Puedes minimizar la ventana para probarla.');
+  delayedTimer=setTimeout(()=>{
+   dispatch({
+    title:'Alerta programada · Grimorio',
+    body:'Notificación enviada tras '+secs+' segundos para verificar avisos en segundo plano.',
+    time:hm(),
+    tab:'hoy',
+    tag:'grimorio-test-delay-'+Date.now()
+   });
+  },ms);
+ }
+
+ function evaluate(nowDate){
+  if(!isUnlocked())return;
+  const cfg=NTF();
+  syncBell();
+  if(!cfg.enabled)return;
+  const ctx=buildContext();
+  const fired=loadFired(ctx.todayKey);
+  const due=GrimorioNotifCore.evaluateDueNotifications(cfg,ctx,nowDate||new Date(),fired,2);
+  if(!due.length)return;
+  due.forEach(item=>{
+   fired[item.key]=true;
+   dispatch(item);
+  });
+  saveFired(ctx.todayKey,fired);
+ }
+
+ function syncBell(){
+  const btn=$('#notifBellBtn');
+  if(!btn)return;
+  const cfg=S&&S.core?NTF():null;
+  const on=!!(cfg&&cfg.enabled);
+  const granted=perm()==='granted';
+  btn.classList.toggle('is-on',on);
+  btn.classList.toggle('is-ready',on&&granted);
+  btn.title=on
+   ?(granted?'Notificaciones activas en PC/celular':'Notificaciones activas en pantalla (pulsa para activar en el dispositivo)')
+   :'Notificaciones pausadas';
+ }
+
+ function canInstall(){return !!pwaPrompt&&!isStandalone()}
+
+ initSw();
+ initInstallPrompt();
+ handleHashTab();
+ window.addEventListener('hashchange',handleHashTab);
+
+ return {
+  perm,
+  isStandalone,
+  isIos,
+  canInstall,
+  supportsOsNotif,
+  buildContext,
+  requestPermission,
+  installApp,
+  testNow,
+  testDelayed,
+  dismissBanner,
+  goTab,
+  evaluate,
+  syncBell,
+  handleHashTab
+ };
+})();
+
+function renderNotifModal(hd){
+ const cfg=NTF();
+ const p=NotifSys.perm();
+ const standalone=NotifSys.isStandalone();
+ const ios=NotifSys.isIos();
+ const canInst=NotifSys.canInstall();
+ const ctx=NotifSys.buildContext();
+ const upcoming=GrimorioNotifCore.getUpcomingNotifications(cfg,ctx,new Date());
+
+ const statusCls=p==='granted'?'is-granted':(p==='denied'?'is-denied':'');
+ let statusTitle='Permiso pendiente en este dispositivo';
+ let statusDesc='Activa el permiso para recibir ventanas emergentes en PC y celular incluso cuando Grimorio esté en segundo plano.';
+ if(p==='granted'){
+  statusTitle='Notificaciones del sistema activas';
+  statusDesc='Este dispositivo recibirá alertas nativas del navegador/sistema además del aviso visual en pantalla.';
+ }else if(p==='denied'){
+  statusTitle='Notificaciones bloqueadas en este navegador';
+  statusDesc='Puedes habilitarlas en el icono de candado/ajustes de la barra de dirección. Mientras tanto recibirás alertas dentro de Grimorio.';
+ }else if(p==='unsupported'){
+  statusTitle=ios&&!standalone?'Instala Grimorio en iPhone/iPad para alertas':'Modo avisos en pantalla';
+  statusDesc=ios&&!standalone
+   ?'En iOS, las notificaciones del celular se activan al pulsar Compartir y elegir "Añadir a pantalla de inicio".'
+   :'Este navegador no soporta avisos nativos del sistema; recibirás todas tus alertas dentro de la app.';
+ }
+
+ const pwaBanner=!standalone&&(canInst||ios)?`<div class="notif-pwa-card">
+  <div class="notif-pwa-copy">
+   <strong>${canInst?'Instala Grimorio en tu PC o celular':'Usa Grimorio como app en tu iPhone/iPad'}</strong>
+   <span>${canInst
+    ?'Al instalarla como app tendrás icono en pantalla de inicio y mejor entrega de notificaciones en el celular.'
+    :'Toca el botón Compartir de Safari y selecciona "Añadir a pantalla de inicio" para habilitar notificaciones en iOS.'}</span>
+  </div>
+  ${canInst?`<button type="button" class="btn" data-a="ntfInstall">${IC.download}<span>Instalar app</span></button>`:`<span class="notif-up-tag">${IC.smartphone}</span>`}
+ </div>`:'';
+
+ const sw=(k,checked,extra='')=>`<label class="notif-switch"><input type="checkbox" data-c="${k}" ${extra}${checked?' checked':''}><span class="notif-switch-track"></span></label>`;
+
+ const leadOpts=[0,5,10,15,30].map(m=>`<option value="${m}"${cfg.leadMinutes===m?' selected':''}>${m===0?'A la hora exacta':m+' min antes'}</option>`).join('');
+ const tabOpts=[['hoy','Registro de hoy'],['trn','Entrenamiento'],['rut','Rutinas'],['lib','Biblioteca'],['pan','Panel']].map(z=>`<option value="${z[0]}"${ui.ntfDraftTab===z[0]?' selected':''}>${z[1]}</option>`).join('');
+ const dayChips=WK.map(d=>`<button type="button" class="sg${ui.ntfDays.includes(d)?' on':''}" data-a="ntfDay" data-d="${d}">${DN[d]}</button>`).join('');
+
+ const chLbl={rutinas:'Rutina',entrenamiento:'Entreno',habitos:'Hábitos',descanso:'Descanso',custom:'Personal'};
+
+ const customListHtml=cfg.custom.length
+  ?cfg.custom.map(c=>{
+   const daysTxt=c.days.length===7?'Todos los días':WK.filter(d=>c.days.includes(d)).map(d=>DN[d]).join(' ');
+   return `<div class="notif-custom-item${c.enabled?'':' is-off'}" data-testid="notif-custom-item">
+    <div class="grow" style="min-width:0">
+     <div class="notif-row-title">${esc(clean(c.title))}</div>
+     ${c.body?`<div class="notif-row-sub">${esc(clean(c.body))}</div>`:''}
+     <div class="notif-custom-meta">
+      <span class="notif-time-tag">${esc(c.time)}</span>
+      <span>${esc(daysTxt)}</span>
+     </div>
+    </div>
+    <div class="row-nowrap">
+     ${sw('ntfCustomToggle',c.enabled,`data-id="${esc(c.id)}"`)}
+     <button type="button" class="ib" data-a="ntfCustomDel" data-id="${esc(c.id)}" aria-label="Eliminar recordatorio">${IC.x}</button>
+    </div>
+   </div>`;
+  }).join('')
+  :'<p class="mu" style="margin:0;font-size:12px">Aún no tienes recordatorios personalizados. Crea uno abajo para cualquier horario o día.</p>';
+
+ const upcomingHtml=!cfg.enabled
+  ?'<p class="mu" style="margin:0;font-size:12px">Las notificaciones están pausadas globalmente.</p>'
+  :(upcoming.length
+   ?`<div class="notif-upcoming-list">${upcoming.map(u=>`<div class="notif-up-row${u.passed?' is-passed':''}${u.silenced?' is-silenced':''}">
+     <div class="notif-up-left">
+      <span class="notif-time-tag">${esc(u.time)}</span>
+      <span class="notif-up-title">${esc(clean(u.title))}</span>
+     </div>
+     <span class="notif-up-tag">${u.silenced?'Silenciada':(u.passed?'Pasada':(chLbl[u.channel]||'Alerta'))}</span>
+    </div>`).join('')}</div>`
+   :'<p class="mu" style="margin:0;font-size:12px">No quedan alertas pendientes para el resto de hoy.</p>');
+
+ return `${hd('Centro de Notificaciones · PC y Celular')}
+ <div class="modal-bd" data-testid="notif-modal-body">
+  <div class="notif-status-card ${statusCls}">
+   <div class="notif-status-top">
+    <div class="grow">
+     <div class="notif-status-badge"><span class="notif-status-dot" aria-hidden="true"></span><span>${esc(statusTitle)}</span></div>
+     <p class="notif-status-desc">${esc(statusDesc)}</p>
+    </div>
+   </div>
+   <div class="notif-actions">
+    ${p==='default'?`<button type="button" class="btn" data-a="ntfPerm" data-testid="ntf-perm-btn">${IC.bell}<span>Activar en este dispositivo</span></button>`:(p==='denied'?`<button type="button" class="btn-s" data-a="ntfPerm" data-testid="ntf-perm-btn">${IC.bell}<span>Reintentar permiso</span></button>`:'')}
+    <button type="button" class="btn-s" data-a="ntfTestNow" data-testid="ntf-test-now">Probar ahora</button>
+    <button type="button" class="btn-s" data-a="ntfTestDelay" data-testid="ntf-test-delay">Probar en 5 s</button>
+   </div>
+  </div>
+
+  ${pwaBanner}
+
+  <div class="notif-sec">
+   <div class="notif-sec-hd"><h4>Ajustes generales</h4><span>Sincronizados con tu cuenta</span></div>
+   <div class="notif-row">
+    <div class="notif-row-info">
+     <div class="notif-row-title">Notificaciones activas</div>
+     <div class="notif-row-sub">Activa o pausa todas las alertas automáticas en PC y celular.</div>
+    </div>
+    <div class="notif-row-ctrl">${sw('ntfEnabled',cfg.enabled,'data-testid="ntf-master-toggle"')}</div>
+   </div>
+   <div class="notif-row">
+    <div class="notif-row-info">
+     <div class="notif-row-title">Antelación del aviso</div>
+     <div class="notif-row-sub">Cuánto tiempo antes avisar para tus rutinas y bloques de entrenamiento.</div>
+    </div>
+    <div class="notif-row-ctrl">
+     <select data-c="ntfLead" data-testid="ntf-lead-select" style="width:154px">${leadOpts}</select>
+    </div>
+   </div>
+   <div class="notif-row">
+    <div class="notif-row-info">
+     <div class="notif-row-title">Sonido suave y vibración</div>
+     <div class="notif-row-sub">Tono discreto en PC/celular y vibración háptica en dispositivos móviles.</div>
+    </div>
+    <div class="notif-row-ctrl">
+     <label class="notif-time-chip"><span>Sonido</span>${sw('ntfSound',cfg.sound)}</label>
+     <label class="notif-time-chip"><span>Vibrar</span>${sw('ntfVibrate',cfg.vibrate)}</label>
+    </div>
+   </div>
+   <div class="notif-row">
+    <div class="notif-row-info">
+     <div class="notif-row-title">Modo silencio</div>
+     <div class="notif-row-sub">Evita cualquier notificación dentro de esta franja horaria.</div>
+    </div>
+    <div class="notif-row-ctrl">
+     <div class="notif-time-pair">
+      <label class="notif-time-chip"><span>De</span><input type="time" data-c="ntfTime" data-f="quietStart" value="${esc(cfg.quietStart)}"></label>
+      <label class="notif-time-chip"><span>a</span><input type="time" data-c="ntfTime" data-f="quietEnd" value="${esc(cfg.quietEnd)}"></label>
+     </div>
+     ${sw('ntfQuiet',cfg.quietEnabled,'data-testid="ntf-quiet-toggle"')}
+    </div>
+   </div>
+  </div>
+
+  <div class="notif-sec">
+   <div class="notif-sec-hd"><h4>Alertas por módulo</h4><span>Elige qué avisos recibir</span></div>
+   <div class="notif-row">
+    <div class="notif-row-info">
+     <div class="notif-row-title">Rutinas programadas</div>
+     <div class="notif-row-sub">Usa la hora y días configurados en cada rutina si aún no la marcas hecha.</div>
+    </div>
+    <div class="notif-row-ctrl">${sw('ntfCh',cfg.channels.rutinas,'data-ch="rutinas" data-testid="ntf-ch-rutinas"')}</div>
+   </div>
+   <div class="notif-row">
+    <div class="notif-row-info">
+     <div class="notif-row-title">Entrenamiento</div>
+     <div class="notif-row-sub">Avisa en días activos si tu bloque de mañana o noche sigue pendiente.</div>
+    </div>
+    <div class="notif-row-ctrl">
+     <div class="notif-time-pair">
+      <label class="notif-time-chip"><span>Mañana</span><input type="time" data-c="ntfTime" data-f="trainMorning" value="${esc(cfg.trainMorning)}"></label>
+      <label class="notif-time-chip"><span>Noche</span><input type="time" data-c="ntfTime" data-f="trainNight" value="${esc(cfg.trainNight)}"></label>
+     </div>
+     ${sw('ntfCh',cfg.channels.entrenamiento,'data-ch="entrenamiento" data-testid="ntf-ch-entrenamiento"')}
+    </div>
+   </div>
+   <div class="notif-row">
+    <div class="notif-row-info">
+     <div class="notif-row-title">Hábitos pendientes</div>
+     <div class="notif-row-sub">Recordatorio diario si aún quedan hábitos sin completar.</div>
+    </div>
+    <div class="notif-row-ctrl">
+     <label class="notif-time-chip"><input type="time" data-c="ntfTime" data-f="habitsTime" value="${esc(cfg.habitsTime)}"></label>
+     ${sw('ntfCh',cfg.channels.habitos,'data-ch="habitos" data-testid="ntf-ch-habitos"')}
+    </div>
+   </div>
+   <div class="notif-row">
+    <div class="notif-row-info">
+     <div class="notif-row-title">Descanso y sueño</div>
+     <div class="notif-row-sub">Avisa a tu hora objetivo si aún no registraste "Me acuesto".</div>
+    </div>
+    <div class="notif-row-ctrl">
+     <label class="notif-time-chip"><input type="time" data-c="ntfTime" data-f="sleepTime" value="${esc(cfg.sleepTime)}"></label>
+     ${sw('ntfCh',cfg.channels.descanso,'data-ch="descanso" data-testid="ntf-ch-descanso"')}
+    </div>
+   </div>
+  </div>
+
+  <div class="notif-sec">
+   <div class="notif-sec-hd"><h4>Recordatorios personalizados</h4><span>${cfg.custom.length} configurados</span></div>
+   ${customListHtml}
+   <div class="notif-custom-form">
+    <div class="field-lbl" style="margin:0">Añadir nuevo recordatorio</div>
+    <div class="notif-custom-grid">
+     <input id="ntfTitle" data-i="ntfDraft" data-f="ntfDraftTitle" value="${esc(ui.ntfDraftTitle)}" maxlength="80" placeholder="Título (ej. Hidratación, Revisar pendientes)">
+     <input id="ntfTime" type="time" data-c="ntfDraft" data-f="ntfDraftTime" value="${esc(ui.ntfDraftTime)}">
+    </div>
+    <div class="notif-custom-grid-2">
+     <input id="ntfBody" data-i="ntfDraft" data-f="ntfDraftBody" value="${esc(ui.ntfDraftBody)}" maxlength="180" placeholder="Mensaje opcional del aviso">
+     <select id="ntfTab" data-c="ntfDraft" data-f="ntfDraftTab" aria-label="Módulo al abrir">${tabOpts}</select>
+    </div>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+     <div class="seg" style="margin:0">${dayChips}</div>
+     <button type="button" class="btn" data-a="ntfCustomAdd" data-testid="ntf-custom-add">${IC.plus}<span>Añadir</span></button>
+    </div>
+   </div>
+  </div>
+
+  <div class="notif-sec">
+   <div class="notif-sec-hd"><h4>Próximas alertas de hoy</h4><span>Orden cronológico</span></div>
+   ${upcomingHtml}
+  </div>
+ </div>
+ <div class="modal-ft">
+  <button type="button" class="btn" data-a="closeModal">Listo</button>
+ </div>`;
 }
 
 /* ==================== ASISTENTE IA (EXCEL -> GRIMORIO) ==================== */
@@ -3122,6 +3742,7 @@ const A={
   let val=ui.refEdit.media||'';
   if(urlInp&&urlInp!==val&&!val.startsWith('data:')&&!val.startsWith('local-img:'))val=urlInp;
   target.set(val);
+  trackGaEvent('elemento_modificado',{modulo:ui.refEdit.scope||'general',accion:'imagen_referencia',origen:GA_ORIGIN});
   mark(1,today);
   closeModal();
   render();
@@ -3445,6 +4066,51 @@ const A={
   aiFill.fileBase64='';
   aiFill.rawText='';
   aiFill.instructions='';
+ },
+ ntfPerm(){NotifSys.requestPermission()},
+ ntfInstall(){NotifSys.installApp()},
+ ntfTestNow(){NotifSys.testNow()},
+ ntfTestDelay(){NotifSys.testDelayed(5000)},
+ ntfDismiss(d){NotifSys.dismissBanner(d.id)},
+ ntfJump(d){NotifSys.dismissBanner(d.id);NotifSys.goTab(d.tab||'hoy')},
+ ntfDay(d){
+  const n=+d.d;
+  ui.ntfDays=ui.ntfDays.includes(n)?ui.ntfDays.filter(x=>x!==n):[...ui.ntfDays,n];
+  if(!ui.ntfDays.length)ui.ntfDays=[n];
+  if(ui.modal==='notifications')renderModal();
+ },
+ ntfCustomAdd(){
+  const title=clean((($('#ntfTitle')?$('#ntfTitle').value:ui.ntfDraftTitle)||'').trim());
+  const body=clean((($('#ntfBody')?$('#ntfBody').value:ui.ntfDraftBody)||'').trim());
+  const time=($('#ntfTime')?$('#ntfTime').value:ui.ntfDraftTime)||'09:00';
+  const tab=($('#ntfTab')?$('#ntfTab').value:ui.ntfDraftTab)||'hoy';
+  if(!title){toast('Escribe un título para el recordatorio');return}
+  const cfg=NTF();
+  cfg.custom.push({
+   id:'nc_'+uid(),
+   title,
+   body,
+   time,
+   days:ui.ntfDays.length?[...ui.ntfDays]:[1,2,3,4,5,6,0],
+   tab,
+   enabled:true
+  });
+  ui.ntfDraftTitle='';
+  ui.ntfDraftBody='';
+  lg('Notificaciones: creó recordatorio '+title);
+  mark(1,today);
+  NotifSys.syncBell();
+  toast('Recordatorio añadido para las '+time);
+  if(ui.modal==='notifications')renderModal();
+ },
+ ntfCustomDel(d){
+  const cfg=NTF();
+  const prev=cfg.custom.find(x=>x.id===d.id);
+  cfg.custom=cfg.custom.filter(x=>x.id!==d.id);
+  if(prev)lg('Notificaciones: eliminó recordatorio '+clean(prev.title));
+  mark(1,today);
+  NotifSys.syncBell();
+  if(ui.modal==='notifications')renderModal();
  }
 };
 
@@ -3546,7 +4212,55 @@ const C={
    r.readAsDataURL(f);
   }
   el.value='';
- }
+ },
+ ntfEnabled(v,d,el){
+  NTF().enabled=!!el.checked;
+  lg('Notificaciones: '+(el.checked?'activadas':'pausadas'));
+  mark(1,today);NotifSys.syncBell();
+  if(ui.modal==='notifications')renderModal();
+ },
+ ntfLead(v){
+  NTF().leadMinutes=Number(v)||0;
+  lg('Notificaciones: antelación → '+v+' min');
+  mark(1,today);
+  if(ui.modal==='notifications')renderModal();
+ },
+ ntfSound(v,d,el){NTF().sound=!!el.checked;mark(1,today)},
+ ntfVibrate(v,d,el){NTF().vibrate=!!el.checked;mark(1,today)},
+ ntfQuiet(v,d,el){
+  NTF().quietEnabled=!!el.checked;
+  lg('Notificaciones: modo silencio '+(el.checked?'activo':'desactivado'));
+  mark(1,today);
+  if(ui.modal==='notifications')renderModal();
+ },
+ ntfTime(v,d){
+  if(!v)return;
+  const cfg=NTF();
+  if(['quietStart','quietEnd','trainMorning','trainNight','habitsTime','sleepTime'].includes(d.f)){
+   cfg[d.f]=v;
+   lg('Notificaciones: actualizó horario '+d.f,1);
+   mark(1,today);
+   if(ui.modal==='notifications')renderModal();
+  }
+ },
+ ntfCh(v,d,el){
+  const cfg=NTF();
+  if(d.ch&&Object.prototype.hasOwnProperty.call(cfg.channels,d.ch)){
+   cfg.channels[d.ch]=!!el.checked;
+   lg('Notificaciones: canal '+d.ch+' → '+(el.checked?'activo':'inactivo'));
+   mark(1,today);
+   if(ui.modal==='notifications')renderModal();
+  }
+ },
+ ntfCustomToggle(v,d,el){
+  const item=NTF().custom.find(x=>x.id===d.id);
+  if(!item)return;
+  item.enabled=!!el.checked;
+  lg('Notificaciones: '+(el.checked?'activó':'pausó')+' '+clean(item.title));
+  mark(1,today);
+  if(ui.modal==='notifications')renderModal();
+ },
+ ntfDraft(v,d){if(d.f)ui[d.f]=v}
 };
 
 function resolveRefTarget(d){
@@ -3712,7 +4426,8 @@ const I={
   if(btn&&!aiFill.busy)btn.disabled=!(aiFill.fileBase64||has);
   if(had!==has&&aiFill.err){aiFill.err=''}
  },
- aiNotes(v){aiFill.instructions=v}
+ aiNotes(v){aiFill.instructions=v},
+ ntfDraft(v,d){if(d.f)ui[d.f]=v}
 };
 Object.assign(A,TRN_A);
 Object.assign(C,TRN_C);
@@ -3729,6 +4444,7 @@ function render(){
  $('#mn').innerHTML=IC.moon+'<span>'+moonLabel()+'</span>';
  renderNav();
  renderProfileWidget();
+ NotifSys.syncBell();
  $('#v').innerHTML=V[ui.tab]();
  if(ui.tab==='lyr')metrica();
 }
@@ -3739,13 +4455,7 @@ function toast(m,id){
 }
 function tick(){
  if(key()!==today){today=key();D(today);mark(0,today);render()}
- const wd=new Date().getDay(),e=D(today),now=hm();
- S.core.rut.forEach(r=>{
-  const k=r.id+today;
-  if(!r.d.includes(wd)||e.r[r.id]||alerted[k]||r.t>now)return;
-  alerted[k]=1;
-  if(mins(now)-mins(r.t)<=30){toast('Es hora de '+clean(r.n),r.id);if(ui.tab==='rut')render()}
- });
+ NotifSys.evaluate(new Date());
 }
 
 /* Animación interactiva del logo de libro */

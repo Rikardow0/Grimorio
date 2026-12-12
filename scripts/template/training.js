@@ -285,6 +285,10 @@ const TRN_MOTION_CAT=[
  {id:'arm-balance',label:'Balance isométrico',cat:'Técnica',file:'./assets/motion/arm-balance.svg'},
  {id:'dynamic-sweep',label:'Barrido y rotación',cat:'Técnica',file:'./assets/motion/dynamic-sweep.svg'},
  {id:'acro-tuck',label:'Salto y giro acrobático',cat:'Técnica',file:'./assets/motion/acro-tuck.svg'},
+ {id:'acro-backflip',label:'Mortal atrás estático',cat:'Acrobacia',file:'./assets/motion/acro-backflip.svg'},
+ {id:'acro-frontflip',label:'Front flip corriendo',cat:'Acrobacia',file:'./assets/motion/acro-frontflip.svg'},
+ {id:'acro-sideflip',label:'Sideflip lateral',cat:'Acrobacia',file:'./assets/motion/acro-sideflip.svg'},
+ {id:'acro-triple-combo',label:'Combo: Back + Front + Side',cat:'Acrobacia',file:'./assets/motion/acro-triple-combo.svg'},
  {id:'v-up-core',label:'Compresión en V / Core',cat:'Core',file:'./assets/motion/v-up-core.svg'},
  {id:'side-wipers',label:'Rotación lateral oblicuos',cat:'Core',file:'./assets/motion/side-wipers.svg'},
  {id:'lower-squat',label:'Sentadilla / Piernas',cat:'Piernas',file:'./assets/motion/lower-squat.svg'},
@@ -310,6 +314,10 @@ function trnSuggestMotion(title,protTitle,protCat,cue){
  if(/handstand|invertid|parada|paradismo|shrug|toe\s*pull/.test(main))return pick('wall-handstand');
  if(/freeze|balance.*brazo|sosten.*isometr/.test(main))return pick('arm-balance');
  if(/barrido|campana|flare|vueltas/.test(main))return pick('dynamic-sweep');
+ if(/combo.*(flip|mortal|acro)|3\s*ejes|4\s*ejes|back.*front.*side/.test(main))return pick('acro-triple-combo');
+ if(/back\s*flip|mortal\s*(hacia\s*)?atras/.test(main))return pick('acro-backflip');
+ if(/front\s*flip|mortal\s*(hacia\s*)?(adelante|frontal)/.test(main))return pick('acro-frontflip');
+ if(/side\s*flip|mortal\s*lateral/.test(main))return pick('acro-sideflip');
  if(/mortal|flip|acrobac|giro\s*aereo|salto\s*mortal/.test(main))return pick('acro-tuck');
  if(/limpiaparabrisas|wiper|oblicu/.test(main))return pick('side-wipers');
  if(/dragon\s*flag|v-?up|compresion.*(straddle|en\s*v)|elevacion(es)?\s*en\s*v/.test(main))return pick('v-up-core');
